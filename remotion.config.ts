@@ -11,3 +11,5 @@ Config.setRspack(true);
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
 Config.setDefaultPremountInSeconds(2);
+// Social platforms expect H.264 video with AAC audio in an MP4 container.
+Config.setCodec("h264");

@@ -1,7 +1,19 @@
 node_modules
 dist
+build
 .DS_Store
 .env
+.remotion
 
-# Ignore the output video from Git but not videos you import into src/.
+# Rendered videos and stills. Never committed.
 out
+
+# Personal narration recordings and music stay local. Subtitles, manifests and scripts may be committed.
+public/videos/**/*.wav
+public/videos/**/*.mp3
+public/videos/**/*.m4a
+public/videos/**/*.flac
+public/videos/**/*.ogg
+public/shared/music/
+public/shared/sfx/
+!public/videos/**/.gitkeep

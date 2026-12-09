@@ -1,0 +1,109 @@
+import React from "react";
+import { useCurrentFrame, useVideoConfig } from "remotion";
+import { useTheme } from "../../config/ThemeContext";
+import { easings, progress } from "../../lib/animation";
+import { activeCue } from "../../lib/captions";
+import { detectLanguage, splitByKeywords } from "../../lib/text";
+import type { CaptionCue, CaptionLanguage } from "../../types/video";
+import { useSafeArea } from "../layouts/SafeArea";
+
+export type SubtitleOverlayProps = {
+  cues: CaptionCue[];
+  /** Technical terms drawn in the highlight colour. */
+  keywords?: string[];
+  language?: CaptionLanguage;
+  /** px. 50 reads comfortably on a phone at 1080px wide. */
+  fontSize?: number;
+  /** Distance from the bottom edge to the bottom of the caption. Defaults to the format's safe value. */
+  bottom?: number;
+  /** Highlight the spoken word when the cue carries real word timestamps. */
+  wordHighlight?: boolean;
+  /** Max width of the caption box in px. */
+  maxWidth?: number;
+};
+
+const FADE = 5;
+
+/**
+ * Sentence-level subtitles with optional keyword and word-level highlighting.
+ * Place it outside any Sequence so `useCurrentFrame()` is the global timeline frame.
+ * Word highlighting only runs for cues with real word timestamps; otherwise the sentence is shown whole.
+ */
+export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
+  cues,
+  keywords = [],
+  language,
+  fontSize = 50,
+  bottom,
+  wordHighlight = true,
+  maxWidth = 880,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const theme = useTheme();
+  const safe = useSafeArea();
+  const ms = (frame / fps) * 1000;
+  const cue = activeCue(cues, ms);
+  if (!cue) {
+    return null;
+  }
+  const startFrame = (cue.startMs / 1000) * fps;
+  const endFrame = (cue.endMs / 1000) * fps;
+  const inP = progress(frame, startFrame, FADE, easings.smooth);
+  const outP = progress(frame, endFrame - FADE, FADE, easings.exit);
+  const lang = language ?? detectLanguage(cue.text);
+  const khmer = lang === "km" || lang === "mixed";
+  const KEYWORD = "#FFB26B";
+  const DIM = "rgba(255,255,255,0.62)";
+
+  const words = wordHighlight && cue.words ? cue.words : null;
+  const content = words
+    ? words.map((w, i) => {
+        const active = ms >= w.startMs && ms < w.endMs;
+        const past = ms >= w.endMs;
+        return (
+          <span key={i} style={{ color: active ? KEYWORD : past ? "#FFFFFF" : DIM, fontWeight: active ? 700 : 600 }}>
+            {w.text}
+          </span>
+        );
+      })
+    : splitByKeywords(cue.text, keywords).map((part, i) => (
+        <span key={i} style={{ color: part.keyword ? KEYWORD : "#FFFFFF", fontWeight: part.keyword ? 700 : 600 }}>
+          {part.text}
+        </span>
+      ));
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: safe.left,
+        right: safe.right,
+        bottom: bottom ?? safe.captionBottom,
+        display: "flex",
+        justifyContent: "center",
+        opacity: inP * (1 - outP),
+        translate: `0px ${(1 - inP) * 14}px`,
+      }}
+    >
+      <div
+        lang={khmer ? "km" : "en"}
+        style={{
+          maxWidth,
+          padding: khmer ? "20px 38px 26px" : "16px 38px 20px",
+          borderRadius: 34,
+          background: "rgba(27,31,36,0.90)",
+          fontFamily: khmer ? theme.fonts.khmer : theme.fonts.latin,
+          fontSize,
+          lineHeight: khmer ? 1.65 : 1.3,
+          textAlign: "center",
+          letterSpacing: "normal",
+          overflow: "visible",
+          boxShadow: "0 12px 32px rgba(27,31,36,0.22)",
+        }}
+      >
+        {content}
+      </div>
+    </div>
+  );
+};
