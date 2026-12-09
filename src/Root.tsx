@@ -3,9 +3,12 @@ import { Composition, Folder } from "remotion";
 import { loadStudioFonts } from "./config/fonts";
 import { demoConfig } from "./compositions/demo/config";
 import { TechStudioDemo } from "./compositions/demo/TechStudioDemo";
+import { defaultPresenterKind } from "./config/presenters";
 import { demoV2Config } from "./compositions/demoV2/config";
 import { TechStudioDemoV2 } from "./compositions/demoV2/TechStudioDemoV2";
 import { calculateTechVideoMetadata } from "./lib/metadata";
+import { fixtureConfig } from "./compositions/narrationFixture/config";
+import { NarrationFixture } from "./compositions/narrationFixture/NarrationFixture";
 import { RenderSmoke } from "./compositions/RenderSmoke";
 
 // Fonts are bundled in public/fonts. Rendering waits for them before the first frame.
@@ -47,7 +50,20 @@ export const RemotionRoot: React.FC = () => {
           height={1920}
           fps={30}
           durationInFrames={1320}
-          defaultProps={{ config: demoV2Config, showSafeArea: false }}
+          defaultProps={{ config: demoV2Config, showSafeArea: false, presenter: defaultPresenterKind }}
+          calculateMetadata={calculateTechVideoMetadata}
+        />
+      </Folder>
+      <Folder name="Fixtures">
+        {/* SYNTHETIC test video for the narration pipeline: needs `npm run narration:fixture` first. */}
+        <Composition
+          id="NarrationFixture"
+          component={NarrationFixture}
+          width={1080}
+          height={1920}
+          fps={30}
+          durationInFrames={690}
+          defaultProps={{ config: fixtureConfig, showSafeArea: false, presenter: defaultPresenterKind }}
           calculateMetadata={calculateTechVideoMetadata}
         />
       </Folder>

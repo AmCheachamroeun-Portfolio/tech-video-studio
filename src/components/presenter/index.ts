@@ -1,5 +1,5 @@
 export { Character } from "./Character";
-export { Presenter, presenterAnchor } from "./Presenter";
+export { Presenter, presenterAnchor, presenterBox } from "./Presenter";
 export type { PresenterAssets, PresenterProps } from "./Presenter";
-export { POSE_NAMES, isPoseName, poseToward, resolvePose } from "./poses";
-export type { PoseKeyframe, PoseName } from "./poses";
+export { POSE_FALLBACKS, POSE_NAMES, POSE_USAGE, isPoseName, poseToward, resolveAvailablePose, resolvePose, resolvePoseFile } from "./poses";
+export type { PoseFile, PoseKeyframe, PoseMirrors, PoseName } from "./poses";

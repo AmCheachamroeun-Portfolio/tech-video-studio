@@ -31,6 +31,8 @@ export const sceneLayouts: Record<string, Rect[]> = {
   request: [STAGE.headline, rects.browser, rects.server, STAGE.presenter, STAGE.caption],
   process: [STAGE.headline, rects.browser, rects.server, rects.db, STAGE.presenter, STAGE.caption],
   hook: [rects.app, rects.server, STAGE.presenter, STAGE.caption],
+  data: [rects.server, rects.db, STAGE.presenter, STAGE.caption],
+  response: [STAGE.headline, rects.browser, rects.server, STAGE.presenter, STAGE.caption],
 };
 
 export const layoutOverlaps = (name: keyof typeof sceneLayouts): [string, string][] => findOverlaps(sceneLayouts[name]);

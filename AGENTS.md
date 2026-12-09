@@ -16,17 +16,20 @@ Out of scope (never add): database, authentication, backend server, cloud storag
 ```
 src/types/          VideoConfig, SceneDefinition, CaptionCue, Theme
 src/config/         theme.ts (Mint & Emerald + light), formats.ts (safe areas), fonts.ts, ThemeContext
-src/lib/            animation, text (Khmer), timing, captions, captionFit, audio, resolve, metadata, layout, pacing
+src/lib/            animation, text (Khmer), frames (ms↔frame, the only converter), timing, captions, captionFit, audio, resolve, metadata, layout, pacing
+src/lib/narration/  narration contract: types, validate, normalize, package (importer), timeline (+ bindings), duration, audioProbe
 src/components/     animation/ diagrams/ typography/ layouts/ captions/ audio/ presenter/
 src/compositions/   <id>/ config.ts · scenes.tsx · <Component>.tsx   (one folder per video)
 public/fonts        Inter, Kantumruy Pro (Latin+Khmer), JetBrains Mono (OFL)
 public/videos/<id>  narration, subtitles, scene manifest (git-ignored audio)
 public/presenters   optional personal presenter images
-scripts/            verify-assets, probe-video, new-video, render-doctor, selftest
-docs/               NARRATION.md, COMPONENTS.md, PRESENTER.md, AGENTS_SETUP.md
+scripts/            verify-assets, probe-video, new-video, render-doctor, selftest, narrationtest, narration-import, narration-fixture (+ lib/: zip, packageIO, fixture, subtitles)
+schemas/            narration.schema.json
+examples/narration/ example-narration.json, example-captions.srt/.vtt
+docs/               NARRATION.md, NARRATION_FORMAT.md, VOICE_STUDIO_INTEGRATION.md, COMPONENTS.md, PRESENTER.md, AGENTS_SETUP.md
 ```
 
-A video = a typed `VideoConfig` + a scene registry (`type` string → React component) bound to the generic `TechVideo` engine. Duration, size and fps come from `calculateTechVideoMetadata` (reads the audio when present). Compositions are registered in `src/Root.tsx`. Existing compositions: `TechStudioDemo` (V1, kept for comparison, uses the `light` theme and the dark caption pill), `TechStudioDemoV2` (Mint & Emerald, "How an API Works", 44 s, silent), `RenderSmoke` (diagnostics).
+A video = a typed `VideoConfig` + a scene registry (`type` string → React component) bound to the generic `TechVideo` engine. Duration, size and fps come from `calculateTechVideoMetadata` (reads the audio when present). Compositions are registered in `src/Root.tsx`. Existing compositions: `TechStudioDemo` (V1, kept for comparison, uses the `light` theme and the dark caption pill), `TechStudioDemoV2` (Mint & Emerald, "How an API Works", 44 s, silent), `NarrationFixture` (SYNTHETIC test video for the narration pipeline: test tones, labelled on screen; not Demo V3), `RenderSmoke` (diagnostics).
 
 ## 3. Coding conventions [APPROVED]
 
@@ -69,13 +72,34 @@ Text in 0.4–0.7 s, components in 0.5–0.8 s, data movement 0.8–1.5 s, scene
 
 Clean 2D vector + simplified real software UI (browser, terminal, editor, JSON, HTTP). Thin connection lines, dashed animated lines, travelling packets, meaningful status changes (idle → loading → success/error). Requests = steel blue, processing/responses = emerald, highlights = amber. Avoid turning everything into rounded dashboard cards. A server must visibly receive, process, query and respond.
 
-## 10. Presenter system [APPROVED requirements, PROVISIONAL art]
+## 10. Presenter system [APPROVED]
 
-`<Presenter>` shows a reaction character beside the diagram: ten poses (neutral, thinking, pointLeft, pointRight, pointUp, explaining, surprised, confused, happy, confident), bottom-left/right, enter/exit, idle motion, pose timeline, optional pointing. Optional per scene and per video. It lives in its own band and must not cover content or captions. No lip sync. Art is replaceable by the owner's transparent photos without code changes (`docs/PRESENTER.md`). **The built-in SVG character is a placeholder, not final art.** Never copy a copyrighted character or another creator's identity.
+`<Presenter>` shows a reaction character beside the diagram: twelve pose names (neutral, thinking, pointLeft, pointRight, pointUp, pointUpRight, pointUpLeft, explaining, surprised, confused, happy, confident), bottom-left/right, enter/exit, subtle idle, pose timeline, optional pointing. Optional per scene and per video. It lives in its own band and must not cover diagrams, labels or captions. No lip sync, no facial animation, no external AI image APIs.
+
+- **The owner's personal reaction pack is the approved default presenter** (`defaultPresenterKind = "personal"` in `src/config/presenters.ts`). Six poses: neutral, thinking, **pointUpRight**, surprised, explaining, confident, in `public/presenters/personal/<pose>.png` (520×469 transparent PNG, heads aligned). The diagonal up-right point (`pointUpRight`) is the default pointing reaction; `poseToward` and `pointAt` choose it for targets on the right.
+- The built-in SVG "anime" character is an original **placeholder**, kept as an optional alternative (`presenter="anime"`), and as the automatic fallback when the personal files are missing. Switch per video with the `presenter` prop (`"personal" | "anime" | "none"`).
+- Pose context: neutral = introduction; thinking = questions/problems; point = direct attention to a diagram element; explaining = technical explanation; surprised = discovery or misconception; confident = conclusion/takeaway. Missing poses fall back (`POSE_FALLBACKS`): pointUp/pointRight→pointUpRight, pointUpLeft/pointLeft→explaining, happy→confident, confused→thinking.
+- **Optional mirroring:** `pointUpLeft` is the horizontal mirror of `pointUpRight`. It is drawn only when a `<Presenter allowMirror>` asks for it and the pack lists it in `mirrors` (`PERSONAL_MIRRORS`); otherwise it falls back to `explaining`. The flip is a CSS `scaleX(-1)` on screen; the PNG is never modified. Use it for short pointing gestures only (the face is flipped too).
+- `<Presenter>` props: `kind`, `side`, `scale`, `anchor`, `offset`, `visible`, `opacity`, `allowMirror`, `enterAt`, `exitAt`, `idle`, `timeline`. Pose changes cross-fade over 12 frames, with a restrained rise/sink on entrance/exit and 1.5 px breathing (no bounce).
+- **Never retouch, beautify or regenerate the owner's photos.** Pixels are cut out, uniformly scaled and positioned only. The only allowed transform on screen is the opt-in mirror above.
+- **Privacy:** `public/presenters/personal/` and `public/presenters/source/` are git-ignored. Never commit, publish or upload them, and never send them to external services, unless the owner explicitly approves publishing. Local cut-out (works for Claude, Codex and Gemini alike): `npm run presenter:cutout` (= `python3 scripts/presenter-cutout.py --preview`); workflow in `docs/PRESENTER.md`.
+- Adding or replacing poses, local setup and image requirements: `docs/PRESENTER.md`. Never copy a copyrighted character or another creator's identity.
 
 ## 11. Narration and subtitles [APPROVED]
 
 Support WAV/MP3 (full video or per scene), SRT/VTT/JSON, measured duration, scene manifests, optional music and SFX. Without narration the video stays silent with an "awaiting audio" state (Studio only). **Never fabricate speech or word-level timestamps**: cues are `actual` only when they come from a file; inline/paginated cues are `estimated`. Word highlight needs real timestamps for every word. Captions: plain bold dark-emerald text, emerald keywords, no heavy box by default (variants: marker / pill / dark), max two lines, in the caption band. Details: `docs/NARRATION.md`.
+
+### Narration contract and narration-driven videos (Phase 5)
+
+The voice project (separate, never modified here) exports a **package**; this repo imports it locally. Specs: `docs/NARRATION_FORMAT.md` (canonical), `schemas/narration.schema.json`, `docs/VOICE_STUDIO_INTEGRATION.md` (handoff for the exporter side).
+
+- **Package:** `narration.wav|mp3` + `timing.json` (+ `captions.srt/.vtt`, `script.txt`, `segments/*.wav`). Folder or ZIP. `timing.json` is canonical (schema 1.x, **integer ms**, segments with unique ids, optional `sceneId`, `words`, `pauses`, `captionText`). SRT/VTT alone, legacy `scenes.json` and legacy caption JSON are converted; nothing is invented (no word timing, no scene ids).
+- **Import:** `npm run narration:import -- <folder|zip> [--id] [--force] [--dry-run]` validates first, writes nothing on error, then copies to `public/videos/<projectId>/`. Config: `narration: { package: "videos/<id>", introSec?, tailSec?, outroSec?, events? }`. A missing package = "awaiting audio"; an invalid one throws with every issue (never silently wrong).
+- **Time:** all ms↔frame maths lives in `src/lib/frames.ts` (boundaries from absolute ms, round half up; durations round up; no drift). Do not write another converter.
+- **Duration:** `calculateMetadata` → `resolveVideo` → `computeNarrationDuration`: intro + audio (or last segment/pause) + tail, or the latest narration-bound animation, + outro. No minimum or maximum. Narration is never sped up or cut; a smaller forced `durationInFrames` is ignored with a warning.
+- **Sync:** scenes start at the first segment of their `sceneId`; captions come from segments (phrase level, word highlight only with real words); scene components use `useNarrationEvent / useNarrationSegment / useGlobalFrame` (`src/components/narration/`); presenter reactions use `buildPresenterPlan` (`src/components/presenter/narrationPlan.ts`), which skips and reports repeats and rapid changes. Choreography stays in the video.
+- **Safety:** ZIPs are read by `scripts/lib/zip.ts` (`zlib` only, no dependency): traversal, absolute/backslash paths, symlinks, encryption, ZIP64, size and entry limits, CRC and name mismatches are rejected before anything is written.
+- **Fixture:** `npm run narration:fixture` creates the deterministic SYNTHETIC package in `public/videos/fixture-narration` (git-ignored); composition `NarrationFixture`. Never use it as production narration.
 
 ## 12. Rendering and verification [APPROVED]
 
@@ -83,11 +107,11 @@ Support WAV/MP3 (full video or per scene), SRT/VTT/JSON, measured duration, scen
 
 ## 13. Testing [APPROVED]
 
-Run and report honestly: `npm run lint` (eslint + tsc), `npm run test:logic`, `npm run verify:assets`. Do not report a check as passed unless it actually ran. In a Linux sandbox where the Mac `esbuild` binary cannot run, compile the self-test with `tsc` (see `PROGRESS.md`) and say so.
+Run and report honestly: `npm run lint` (eslint + tsc), `npm run test:logic` (layout, presenter, timing), `npm run test:narration` (contract, importer, ZIP safety, frames, sync, durations), `npm run verify:assets`; `npm run test` runs both test suites and `npm run check` runs everything. Tests use real files, real ZIP bytes and real audio (MP3 needs `ffmpeg`; it is reported SKIPPED, not passed, when missing). Do not report a check as passed unless it actually ran. In a Linux sandbox where the Mac `esbuild` binary cannot run, compile the self-test with `tsc` (see `PROGRESS.md`) and say so.
 
 ## 14. Assets [APPROVED]
 
-Fonts in `public/fonts` (OFL licences kept). Per-video files in `public/videos/<id>/`. Narration recordings, music, SFX, `out/` and any personal presenter photos (`public/presenters/personal/`) are git-ignored. Never commit personal recordings.
+Fonts in `public/fonts` (OFL licences kept). Per-video files in `public/videos/<id>/`. Narration recordings, music, SFX, `out/`, the personal presenter pack (`public/presenters/personal/`) and the original reaction sheet (`public/presenters/source/`) are git-ignored. Never commit personal recordings or photos.
 
 ## 15. Creating a future video
 
@@ -98,5 +122,7 @@ Fonts in `public/fonts` (OFL licences kept). Per-video files in `public/videos/<
 - Never auto-commit, push or deploy. Never modify unrelated projects.
 - Sample Khmer captions in Demo V2 are examples and need native-speaker review.
 - The Studio may show "Can't save default props"; edit `config.ts` directly.
+- Narration limits: word timing is only as good as the exporter's alignment (Khmer needs a Khmer-aware aligner); a scene transition takes 0.6 s from the first segment of the scene; one ZIP package per import; ZIP64/encrypted archives refused.
 - Render blocker: headless Chrome crashed with "Target closed" on the owner's Mac (see `PROGRESS.md`).
 - Only use the owner's own materials: no copying other creators' branding.
+- The personal presenter pack is local-only: a fresh clone falls back to the anime placeholder until the pack is set up (docs/PRESENTER.md).

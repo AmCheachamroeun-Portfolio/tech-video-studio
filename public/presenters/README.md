@@ -1,9 +1,12 @@
 # Presenter images
 
-Optional. The built-in SVG placeholder is used until you add a folder here. See docs/PRESENTER.md.
+Two presenters ship with the studio:
 
-    public/presenters/<name>/neutral.png      (required: fallback for any missing pose)
-    public/presenters/<name>/thinking.png
-    ...                                      (ten pose names, see docs/PRESENTER.md)
+- `personal` (default): the owner's reaction pack in `public/presenters/personal/<pose>.png`. **Git-ignored**, so a fresh clone does not have it.
+- `anime`: an original placeholder drawn in code. Needs no files.
 
-Use it with: `<Presenter assets={{ kind: "images", dir: "presenters/<name>" }} ... />`
+If the personal files are missing, videos fall back to the anime placeholder instead of failing, and `npm run verify:assets` prints a warning.
+
+The personal pack has six poses (neutral, thinking, pointUpRight, surprised, explaining, confident) at 520×469. Never commit or upload these files.
+
+Local setup, replacing poses and adding a new pack: see docs/PRESENTER.md.

@@ -81,3 +81,27 @@ export const splitByKeywords = (text: string, keywords: string[] = []): TextPart
   }
   return parts.length > 0 ? parts : [{ text, keyword: false }];
 };
+
+/**
+ * The text that precedes each timed word, recovered from the caption text so a highlighted caption
+ * reads exactly like the plain one ("Client ផ្ញើ request", not "Clientផ្ញើrequest"). Words are
+ * located in order; if one cannot be found the separator falls back to a single space only when
+ * either neighbour is not Khmer (Khmer does not put spaces between words).
+ */
+export const wordGaps = (text: string, words: readonly { text: string }[]): string[] => {
+  const gaps: string[] = [];
+  let cursor = 0;
+  let located = true;
+  words.forEach((w, i) => {
+    const at = located ? text.indexOf(w.text, cursor) : -1;
+    if (at >= 0) {
+      gaps.push(text.slice(cursor, at));
+      cursor = at + w.text.length;
+    } else {
+      located = false;
+      const prev = words[i - 1]?.text ?? "";
+      gaps.push(i === 0 || (hasKhmer(prev.slice(-1)) && hasKhmer(w.text.slice(0, 1))) ? "" : " ");
+    }
+  });
+  return gaps;
+};

@@ -12,6 +12,7 @@ import type {
   TechVideoProps,
   TransitionKind,
 } from "../../types/video";
+import { NarrationProvider, SceneFrameProvider } from "../narration/NarrationContext";
 import { AudioLayers, AudioStatusBadge } from "../audio/AudioLayers";
 import { SubtitleOverlay } from "../captions/SubtitleOverlay";
 import { Background } from "./Background";
@@ -66,7 +67,9 @@ export const TechVideo: React.FC<TechVideoComponentProps> = ({
     const Scene = registry[scene.type];
     items.push(
       <TransitionSeries.Sequence key={`s-${scene.id}`} name={scene.name} durationInFrames={scene.sequenceFrames}>
-        {Scene ? <Scene scene={scene} config={config} /> : <MissingScene type={scene.type} />}
+        <SceneFrameProvider fromFrame={scene.fromFrame}>
+          {Scene ? <Scene scene={scene} config={config} /> : <MissingScene type={scene.type} />}
+        </SceneFrameProvider>
       </TransitionSeries.Sequence>,
     );
     if (i < scenes.length - 1 && scene.transitionFrames > 0) {
@@ -77,6 +80,7 @@ export const TechVideo: React.FC<TechVideoComponentProps> = ({
 
   return (
     <ThemeProvider theme={config.theme}>
+      <NarrationProvider timeline={resolved.narration} events={config.narration?.events}>
       <AbsoluteFill>
         <Background />
         <TransitionSeries>{items}</TransitionSeries>
@@ -90,12 +94,15 @@ export const TechVideo: React.FC<TechVideoComponentProps> = ({
             variant={config.captions?.variant}
             wordHighlight={config.captions?.wordHighlight}
             fontSize={config.captions?.fontSize}
+            bottom={config.captions?.bottom}
+            maxWidth={config.captions?.maxWidth}
           />
         ) : null}
         <SafeAreaGuide enabled={showSafeArea} />
         <AudioStatusBadge resolved={resolved} />
         <AudioLayers config={config} resolved={resolved} />
       </AbsoluteFill>
+      </NarrationProvider>
     </ThemeProvider>
   );
 };

@@ -24,7 +24,7 @@ All animation is driven by `useCurrentFrame`; no CSS transitions, so renders are
 `Txt` auto-detects Khmer (Kantumruy Pro, line height ≥ 1.6, no letter spacing); `Highlight`, `AnimatedText`.
 
 ## Presenter (`components/presenter`)
-`Presenter` (timeline, side, scale, anchor, enter/exit, idle, image or SVG assets), `Character` (placeholder), `resolvePose`, `poseToward`. See PRESENTER.md.
+`Presenter` (kind, timeline, side, scale, anchor, offset, visible, opacity, allowMirror, enter/exit, idle, image or SVG assets, bottom fade, automatic fallback), `Character` (anime placeholder), `resolvePose`, `poseToward`, `resolveAvailablePose`, `resolvePoseFile` (file + optional flip). Presenter packs and the default live in `src/config/presenters.ts`. See PRESENTER.md.
 
 ## Layout and pacing libraries
 `lib/layout.ts`: `STAGE` bands, `safeRect`, `findOverlaps`, `contains`, `browserHeightFor`. `lib/pacing.ts`: `PACING` ranges, `DUR`. `lib/captionFit.ts`: `fitsTwoLines`. All covered by `scripts/selftest.ts`.

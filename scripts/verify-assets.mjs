@@ -103,22 +103,59 @@ for (const file of walk(join(root, "public/videos")).filter((f) => /manifest.*\.
 }
 
 console.log("Presenter image sets (public/presenters/<name>/<pose>.png|webp)");
-const POSES = ["neutral", "thinking", "pointLeft", "pointRight", "pointUp", "explaining", "surprised", "confused", "happy", "confident"];
+const POSES = ["neutral", "thinking", "pointLeft", "pointRight", "pointUp", "pointUpRight", "pointUpLeft", "explaining", "surprised", "confused", "happy", "confident"];
+// The approved personal reaction pack (src/config/presenters.ts). Files are git-ignored, so a fresh clone may not have them.
+const PERSONAL_POSES = ["neutral", "thinking", "pointUpRight", "surprised", "explaining", "confident"];
 const presentersDir = join(root, "public/presenters");
+const SKIP_DIRS = new Set(["source"]); // untouched original sheets, not an image set
 if (!existsSync(presentersDir)) {
   ok("none (the built-in SVG placeholder presenter is used)");
 } else {
-  for (const name of readdirSync(presentersDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
+  for (const name of readdirSync(presentersDir, { withFileTypes: true }).filter((d) => d.isDirectory() && !SKIP_DIRS.has(d.name)).map((d) => d.name)) {
     const files = readdirSync(join(presentersDir, name));
     const have = POSES.filter((p) => files.some((f) => f === `${p}.png` || f === `${p}.webp`));
     if (!have.includes("neutral")) errors.push(`public/presenters/${name} has no neutral.png/.webp (required fallback pose)`);
-    else ok(`${name}: ${have.length}/${POSES.length} poses` + (have.length < POSES.length ? ` (missing poses fall back to neutral: ${POSES.filter((p) => !have.includes(p)).join(", ")})` : ""));
+    else ok(`${name}: ${have.length}/${POSES.length} poses` + (have.length < POSES.length ? ` (missing poses fall back, finally to neutral: ${POSES.filter((p) => !have.includes(p)).join(", ")})` : ""));
+  }
+  const personalDir = join(presentersDir, "personal");
+  if (!existsSync(personalDir)) {
+    warnings.push("public/presenters/personal/ not found: the default presenter 'personal' will fall back to the SVG placeholder. See docs/PRESENTER.md (local asset setup).");
+  } else {
+    const missing = PERSONAL_POSES.filter((p) => !existsSync(join(personalDir, `${p}.png`)) && !existsSync(join(personalDir, `${p}.webp`)));
+    if (missing.length) errors.push(`public/presenters/personal is missing poses: ${missing.join(", ")}`);
+    else ok(`personal pack complete: ${PERSONAL_POSES.join(", ")}`);
+    if (ffprobe) {
+      const sizes = new Set();
+      for (const p of PERSONAL_POSES) {
+        const file = ["png", "webp"].map((e) => join(personalDir, `${p}.${e}`)).find((f) => existsSync(f));
+        if (!file) continue;
+        let out = "";
+        try {
+          out = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,pix_fmt", "-of", "csv=p=0", file], { encoding: "utf8" });
+        } catch (e) {
+          errors.push(`${relative(root, file)} could not be probed: ${e.message}`);
+        }
+        const [w, h, fmt] = out.trim().split(",");
+        sizes.add(`${w}x${h}`);
+        if (!/a/.test(fmt || "")) errors.push(`${relative(root, file)} has no alpha channel (pix_fmt ${fmt}); presenter images must be transparent`);
+      }
+      if (sizes.size > 1) errors.push(`personal pose images differ in size (${[...sizes].join(", ")}); they must share one size so heads line up`);
+      else if (sizes.size === 1) {
+        ok(`personal pose images share one size (${[...sizes][0]}) and have transparency`);
+        // The size in src/config/presenters.ts keeps the on-screen aspect ratio right; it must match the files.
+        const cfg = readFileSync(join(root, "src/config/presenters.ts"), "utf8").match(/PERSONAL_IMAGE_SIZE\s*=\s*\{\s*width:\s*(\d+),\s*height:\s*(\d+)/);
+        if (cfg && `${cfg[1]}x${cfg[2]}` !== [...sizes][0]) errors.push(`PERSONAL_IMAGE_SIZE in src/config/presenters.ts is ${cfg[1]}x${cfg[2]} but the images are ${[...sizes][0]}; update the config`);
+        else if (cfg) ok("PERSONAL_IMAGE_SIZE matches the image files");
+      }
+    } else {
+      warnings.push("ffprobe not found: could not check personal pose sizes/transparency");
+    }
   }
 }
 
 console.log("Git ignore");
 const ignore = existsSync(join(root, ".gitignore")) ? readFileSync(join(root, ".gitignore"), "utf8") : "";
-for (const needle of ["out", "public/videos/**/*.wav", "public/videos/**/*.mp3"]) {
+for (const needle of ["out", "public/videos/**/*.wav", "public/videos/**/*.mp3", "public/presenters/personal/", "public/presenters/source/"]) {
   if (ignore.split("\n").some((l) => l.trim() === needle)) ok(`.gitignore has ${needle}`);
   else errors.push(`.gitignore is missing "${needle}"`);
 }

@@ -1,41 +1,30 @@
 import React from "react";
 import { TechVideo } from "../../components/layouts/TechVideo";
-import { Presenter, PoseKeyframe } from "../../components/presenter";
+import { Presenter } from "../../components/presenter";
+import { defaultPresenterKind } from "../../config/presenters";
 import type { TechVideoProps } from "../../types/video";
-import { demoV2SceneStarts as S } from "./config";
+import { FIRST_HALF, PRESENTER_SCALE, PRESENTER_SIDES, PRESENTER_WINDOWS as W, SECOND_HALF } from "./presenterPlan";
 import { demoV2Scenes } from "./scenes";
 
 /**
- * Presenter reactions follow scene timing (global frames). Swap the SVG placeholder for your own
- * transparent photos with `assets={{ kind: "images", dir: "presenters/<name>" }}`; nothing else changes.
+ * TechStudioDemoV2: binds the V2 scene registry and presenter to the generic TechVideo engine.
+ * Which presenter shows (personal photos by default, the anime placeholder, or none) comes from the `presenter` prop.
+ * Poses and timing: presenterPlan.ts.
  */
-const LEFT: PoseKeyframe[] = [
-  { at: 0, pose: "thinking" },
-  { at: 96, pose: "confused" },
-  { at: S.request + 40, pose: "explaining" },
-  { at: S.process + 20, pose: "neutral" },
-  { at: S.process + 78, pointAt: { x: 800, y: 910 } },
-  { at: S.data + 10, pose: "surprised" },
-  { at: S.data + 120, pose: "explaining" },
-];
-
-const RIGHT: PoseKeyframe[] = [
-  { at: S.response + 40, pointAt: { x: 690, y: 360 } },
-  { at: S.response + 170, pose: "neutral" },
-  { at: S.takeaway + 20, pose: "happy" },
-  { at: S.takeaway + 120, pose: "confident" },
-];
-
-/** TechStudioDemoV2: binds the V2 scene registry and presenter to the generic TechVideo engine. */
-export const TechStudioDemoV2: React.FC<TechVideoProps> = (props) => (
-  <TechVideo
-    {...props}
-    registry={demoV2Scenes}
-    overlay={
-      <>
-        <Presenter side="left" timeline={LEFT} enterAt={20} exitAt={S.response - 14} />
-        <Presenter side="right" timeline={RIGHT} enterAt={S.response + 16} />
-      </>
-    }
-  />
-);
+export const TechStudioDemoV2: React.FC<TechVideoProps> = (props) => {
+  const choice = props.presenter ?? defaultPresenterKind;
+  return (
+    <TechVideo
+      {...props}
+      registry={demoV2Scenes}
+      overlay={
+        choice === "none" ? null : (
+          <>
+            <Presenter kind={choice} side={PRESENTER_SIDES.first} scale={PRESENTER_SCALE} timeline={FIRST_HALF} enterAt={W.first.enterAt} exitAt={W.first.exitAt} />
+            <Presenter kind={choice} side={PRESENTER_SIDES.second} allowMirror scale={PRESENTER_SCALE} timeline={SECOND_HALF} enterAt={W.second.enterAt} />
+          </>
+        )
+      }
+    />
+  );
+};

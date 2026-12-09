@@ -1,3 +1,4 @@
+import type { NarrationBinding, NarrationTimeline } from "../lib/narration/timeline";
 import type { Theme } from "./theme";
 
 /**
@@ -74,6 +75,18 @@ export type NarrationConfig = {
   manifestFile?: string;
   /** Silence kept after the narration ends. */
   tailSec?: number;
+  /**
+   * Folder (relative to `public/`) of an imported narration package, e.g. "videos/csr-vs-ssr". It holds
+   * `timing.json` (the narration contract) and the audio. Replaces `file` and `manifestFile`: scene
+   * timing, captions and the composition length all come from it (docs/NARRATION_FORMAT.md).
+   */
+  package?: string;
+  /** Visual lead-in before the narration starts (package mode). The whole narration timeline shifts by it. */
+  introSec?: number;
+  /** Extra outro after the tail (package mode). */
+  outroSec?: number;
+  /** Named visual events tied to narration segments (package mode). Read with `useNarrationEvent(name)`. */
+  events?: Record<string, NarrationBinding>;
 };
 
 export type MusicConfig = {
@@ -115,6 +128,10 @@ export type CaptionTrackConfig = {
   keywords?: string[];
   /** Split cues longer than this into shorter pages (timing becomes `estimated`). */
   maxCharsPerPage?: number;
+  /** Distance from the bottom edge to the bottom of the caption, px. Default: the format's safe value. */
+  bottom?: number;
+  /** Maximum caption width, px. Default: the safe width. */
+  maxWidth?: number;
 };
 
 export type VideoConfig = {
@@ -162,6 +179,8 @@ export type ResolvedVideo = {
   cues: CaptionCue[];
   audioStatus: AudioStatus;
   narrationDurationSec?: number;
+  /** Narration package timeline in frames (package mode only). */
+  narration?: NarrationTimeline;
   /** Optional music / effects are only played when the file really exists. */
   musicAvailable: boolean;
   soundEffectsAvailable: boolean[];
@@ -174,6 +193,8 @@ export type TechVideoProps = {
   resolved?: ResolvedVideo;
   /** Studio only: draw the safe-zone guides. Never drawn in renders. Toggle it in the props panel. */
   showSafeArea?: boolean;
+  /** Which presenter this video shows: "personal" (default), "anime" placeholder, or "none". Editable in Studio. */
+  presenter?: "personal" | "anime" | "none";
 };
 
 export type SceneComponentProps = {

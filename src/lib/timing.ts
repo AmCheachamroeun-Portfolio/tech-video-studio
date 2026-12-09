@@ -5,12 +5,10 @@ import type {
   TransitionSpec,
 } from "../types/video";
 
-export const secondsToFrames = (seconds: number, fps: number): number =>
-  Math.round(seconds * fps);
+import { secondsToFrames } from "./frames";
 
-export const framesToSeconds = (frames: number, fps: number): number => frames / fps;
-
-export const msToFrames = (ms: number, fps: number): number => Math.round((ms / 1000) * fps);
+// One implementation of the time <-> frame rules lives in frames.ts; re-exported for existing imports.
+export { framesToSeconds, msToFrames, secondsToFrames } from "./frames";
 
 export const DEFAULT_TRANSITION_FRAMES = 12;
 export const DEFAULT_SCENE_SECONDS = 3;

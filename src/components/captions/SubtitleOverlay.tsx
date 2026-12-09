@@ -3,7 +3,7 @@ import { useCurrentFrame, useVideoConfig } from "remotion";
 import { useTheme } from "../../config/ThemeContext";
 import { easings, progress } from "../../lib/animation";
 import { activeCue } from "../../lib/captions";
-import { detectLanguage, splitByKeywords } from "../../lib/text";
+import { detectLanguage, splitByKeywords, wordGaps } from "../../lib/text";
 import type { CaptionCue, CaptionLanguage, CaptionVariant } from "../../types/video";
 import { useSafeArea } from "../layouts/SafeArea";
 
@@ -71,21 +71,24 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
       : { color: keywordColor, fontWeight: keywordWeight };
 
   const words = wordHighlight && cue.words ? cue.words : null;
+  const gaps = words ? wordGaps(cue.text, words) : [];
   const content = words
     ? words.map((w, i) => {
         const active = ms >= w.startMs && ms < w.endMs;
         const past = ms >= w.endMs;
         return (
-          <span
-            key={i}
-            style={{
-              color: active ? keywordColor : past ? textColor : dimColor,
-              fontWeight: active ? keywordWeight : baseWeight,
-              ...(active && variant === "marker" ? { background: c.emeraldTint, borderRadius: "0.22em", padding: "0 0.14em" } : null),
-            }}
-          >
-            {w.text}
-          </span>
+          <React.Fragment key={i}>
+            {gaps[i]}
+            <span
+              style={{
+                color: active ? keywordColor : past ? textColor : dimColor,
+                fontWeight: active ? keywordWeight : baseWeight,
+                ...(active && variant === "marker" ? { background: c.emeraldTint, borderRadius: "0.22em", padding: "0 0.14em" } : null),
+              }}
+            >
+              {w.text}
+            </span>
+          </React.Fragment>
         );
       })
     : splitByKeywords(cue.text, keywords).map((part, i) => (

@@ -3,6 +3,7 @@ import React from "react";
 import { Sequence, staticFile, useCurrentFrame, useRemotionEnvironment, useVideoConfig } from "remotion";
 import { useTheme } from "../../config/ThemeContext";
 import { progress } from "../../lib/animation";
+import { msToFrames } from "../../lib/frames";
 import { secondsToFrames } from "../../lib/timing";
 import type { ResolvedVideo, TechVideoProps, VideoConfig } from "../../types/video";
 import { Txt } from "../typography/Txt";
@@ -12,6 +13,19 @@ export const NarrationTrack: React.FC<{ config: VideoConfig; resolved: ResolvedV
   config,
   resolved,
 }) => {
+  const { fps } = useVideoConfig();
+  const pkg = resolved.narration;
+  if (pkg) {
+    // Package mode: the audio starts after the visual intro; its length is never changed.
+    if (!pkg.audioAvailable || !pkg.audioSrc) {
+      return null;
+    }
+    return (
+      <Sequence from={msToFrames(pkg.introMs, fps)} layout="none" name="Narration">
+        <Audio src={staticFile(pkg.audioSrc)} volume={config.narration?.volume ?? 1} />
+      </Sequence>
+    );
+  }
   const file = config.narration?.file;
   if (!file || resolved.narrationDurationSec === undefined) {
     return null;

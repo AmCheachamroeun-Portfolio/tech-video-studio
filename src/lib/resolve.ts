@@ -13,6 +13,12 @@ import {
   paginateCues,
   parseCaptionText,
 } from "./captions";
+import { msToFramesCeil } from "./frames";
+import { computeNarrationDuration, latestBindingEndMs } from "./narration/duration";
+import { detectTimingFormat, narrationToCues, normalizeContract } from "./narration/normalize";
+import { buildTimeline } from "./narration/timeline";
+import { NarrationValidationError, type NarrationIssue, type NormalizedNarration } from "./narration/types";
+import { checkAgainstMeasuredAudio, hasErrors, validateNarrationDocument } from "./narration/validate";
 import {
   DEFAULT_SCENE_SECONDS,
   layoutScenes,
@@ -40,7 +46,17 @@ const isManifest = (value: unknown): value is SceneManifest => {
   );
 };
 
+/** A loaded narration package (config.narration.package). */
+export type LoadedNarrationPackage = {
+  document: NormalizedNarration;
+  /** Real audio duration in ms, or null when the audio file is missing (silent preview). */
+  measuredAudioMs: number | null;
+  /** Audio file relative to public/. */
+  audioSrc: string;
+};
+
 type ResolveInputs = {
+  narration?: LoadedNarrationPackage | null;
   narrationDurationSec: number | null;
   narrationMissing: boolean;
   manifest: SceneManifest | null;
@@ -59,8 +75,27 @@ type ResolveInputs = {
 export const buildResolvedVideo = (config: VideoConfig, input: ResolveInputs): ResolvedVideo => {
   const { fps } = config;
   const warnings = [...input.warnings];
-  const manifestById = new Map(input.manifest?.scenes.map((s) => [s.id, s]));
-  const manifestSource: TimingSource = input.manifest?.timing ?? "actual";
+  // Package mode: the narration contract drives scene timing, captions and the duration.
+  const pkg = input.narration ?? null;
+  const introMs = pkg ? Math.round((config.narration?.introSec ?? 0) * 1000) : 0;
+  const timeline = pkg
+    ? buildTimeline(pkg.document, { fps, introMs, audioSrc: pkg.audioSrc, audioAvailable: pkg.measuredAudioMs !== null, measuredAudioMs: pkg.measuredAudioMs })
+    : undefined;
+  const manifest: SceneManifest | null = timeline
+    ? timeline.scenes.length > 0
+      ? { timing: "actual", scenes: timeline.scenes.map((s) => ({ id: s.sceneId, startSec: s.startMs / 1000, endSec: s.endMs / 1000 })) }
+      : null
+    : input.manifest;
+  const manifestById = new Map(manifest?.scenes.map((s) => [s.id, s]));
+  const manifestSource: TimingSource = manifest?.timing ?? "actual";
+  if (timeline) {
+    const known = new Set(config.scenes.map((s) => s.id));
+    for (const scene of timeline.scenes) {
+      if (!known.has(scene.sceneId)) {
+        warnings.push(`Narration scene "${scene.sceneId}" has no scene with that id in the video config; its segments stay in the scene before it.`);
+      }
+    }
+  }
 
   const spans: SceneSpan[] = [];
   let cursor = 0;
@@ -101,10 +136,28 @@ export const buildResolvedVideo = (config: VideoConfig, input: ResolveInputs): R
   }
 
   const lastEnd = spans.length > 0 ? spans[spans.length - 1].endSec : 0;
-  const narrationActual = input.narrationDurationSec;
+  const narrationActual = pkg ? (pkg.measuredAudioMs !== null ? pkg.measuredAudioMs / 1000 : null) : input.narrationDurationSec;
   const tailSec = config.narration?.tailSec ?? 0.6;
   let totalSec = lastEnd;
-  if (narrationActual !== null) {
+  if (timeline && pkg) {
+    // Narration-driven length: audio + intro + tail + outro (+ the last animation), rounded up.
+    const lastSegmentEnd = pkg.document.segments[pkg.document.segments.length - 1]?.endMs ?? 0;
+    const lastPauseEnd = pkg.document.pauses[pkg.document.pauses.length - 1]?.endMs ?? 0;
+    const d = computeNarrationDuration({
+      fps,
+      audioDurationMs: timeline.audioDurationMs,
+      lastSegmentEndMs: lastSegmentEnd,
+      lastPauseEndMs: lastPauseEnd,
+      introMs,
+      tailMs: (config.narration?.tailSec ?? 0.6) * 1000,
+      outroMs: (config.narration?.outroSec ?? 0) * 1000,
+      animationEndMs: latestBindingEndMs(timeline, config.narration?.events),
+    });
+    totalSec = Math.max(lastEnd, d.totalMs / 1000);
+    if (lastEnd > d.totalMs / 1000 + 0.05) {
+      warnings.push(`Scenes without narration extend the video to ${lastEnd.toFixed(2)}s (narration ends at ${(d.narrationEndMs / 1000).toFixed(2)}s).`);
+    }
+  } else if (narrationActual !== null) {
     totalSec = Math.max(lastEnd, narrationActual + tailSec);
     if (narrationActual > lastEnd + 0.05) {
       warnings.push(
@@ -115,9 +168,16 @@ export const buildResolvedVideo = (config: VideoConfig, input: ResolveInputs): R
     totalSec = Math.max(lastEnd, input.manifest.durationSec);
   }
 
-  let totalFrames = secondsToFrames(totalSec, fps);
+  let totalFrames = timeline ? msToFramesCeil(Math.round(totalSec * 1000), fps) : secondsToFrames(totalSec, fps);
   if (config.durationInFrames) {
-    totalFrames = config.durationInFrames;
+    // A forced length may extend the video but must never cut the narration.
+    const needed = narrationActual !== null ? msToFramesCeil(Math.round((narrationActual + introMs / 1000) * 1000), fps) : 0;
+    if (config.durationInFrames < needed) {
+      warnings.push(`durationInFrames (${config.durationInFrames}) is shorter than the narration (${needed} frames): using ${needed} so the narration is not cut off.`);
+      totalFrames = Math.max(needed, totalFrames);
+    } else {
+      totalFrames = config.durationInFrames;
+    }
   }
   totalFrames = Math.max(totalFrames, spans.length + 1, 1);
 
@@ -125,11 +185,15 @@ export const buildResolvedVideo = (config: VideoConfig, input: ResolveInputs): R
 
   const sceneAudioMissing = config.scenes.some((s) => s.audioFile && input.sceneAudio[s.id] == null);
   let audioStatus: AudioStatus = "silent";
-  if (config.narration?.file || config.scenes.some((s) => s.audioFile)) {
-    audioStatus = input.narrationMissing || sceneAudioMissing ? "awaiting" : "actual";
+  if (config.narration?.file || pkg || config.scenes.some((s) => s.audioFile)) {
+    audioStatus = input.narrationMissing || sceneAudioMissing || (pkg !== null && pkg.measuredAudioMs === null) ? "awaiting" : "actual";
   }
 
-  let cues: CaptionCue[] = [...input.trackCues];
+  const explicitCaptions = (config.captions?.cues?.length ?? 0) > 0 || Boolean(config.captions?.file);
+  let cues: CaptionCue[] = pkg && !explicitCaptions ? narrationToCues(pkg.document, introMs) : [...input.trackCues];
+  if (pkg && explicitCaptions) {
+    warnings.push("captions.file / captions.cues are set, so they are used instead of the captions in the narration package.");
+  }
   for (const scene of scenes) {
     const sceneCues = input.sceneCues[scene.id];
     if (sceneCues) {
@@ -148,6 +212,7 @@ export const buildResolvedVideo = (config: VideoConfig, input: ResolveInputs): R
     cues,
     audioStatus,
     narrationDurationSec: narrationActual ?? undefined,
+    ...(timeline ? { narration: timeline } : {}),
     musicAvailable: input.musicAvailable,
     soundEffectsAvailable: input.soundEffectsAvailable,
     warnings,
@@ -182,6 +247,57 @@ const loadCues = async (file: string, warnings: string[]): Promise<CaptionCue[]>
   }
 };
 
+const issueLine = (i: NarrationIssue) => `[${i.code}] ${i.path}: ${i.message}`;
+
+/**
+ * Loads `<package>/timing.json` (the narration contract written by `npm run narration:import`),
+ * validates it and measures the audio. A missing package is a warning (silent preview with
+ * estimated timing, like missing audio); a package that exists but is invalid throws, because
+ * silently wrong synchronisation is worse than a visible error.
+ */
+const loadNarrationPackage = async (folder: string, warnings: string[]): Promise<LoadedNarrationPackage | null> => {
+  const base = folder.replace(/\/+$/, "");
+  const text = await fetchStaticText(`${base}/timing.json`);
+  if (text === null) {
+    warnings.push(`Narration package "${base}" not found (no timing.json): awaiting audio. Import one with: npm run narration:import -- <folder-or-zip>`);
+    return null;
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch (e) {
+    throw new NarrationValidationError(`${base}/timing.json`, [{ severity: "error", code: "invalid-json", path: "timing.json", message: (e as Error).message }]);
+  }
+  if (detectTimingFormat(json) !== "contract") {
+    throw new NarrationValidationError(`${base}/timing.json`, [
+      { severity: "error", code: "not-a-narration-contract", path: "timing.json", message: 'No "schemaVersion". Run `npm run narration:import` on the package to convert it to the narration contract.' },
+    ]);
+  }
+  const validated = validateNarrationDocument(json);
+  if (!validated.document) {
+    throw new NarrationValidationError(`${base}/timing.json`, validated.issues);
+  }
+  const narration = normalizeContract(validated).narration as NormalizedNarration;
+  const audioSrc = `${base}/${validated.document.audio.file}`;
+  let measuredAudioMs: number | null = null;
+  const seconds = await getAudioDurationSec(audioSrc);
+  if (seconds === null) {
+    warnings.push(`Narration audio "${audioSrc}" not found or unreadable: awaiting audio. The video is a silent preview with the timing of timing.json.`);
+  } else {
+    measuredAudioMs = Math.round(seconds * 1000);
+    const issues = checkAgainstMeasuredAudio(validated.document, measuredAudioMs);
+    if (hasErrors(issues)) {
+      throw new NarrationValidationError(`${base}/timing.json`, issues);
+    }
+    warnings.push(...issues.map((i) => `Narration package: ${issueLine(i)}`));
+  }
+  warnings.push(...narration.warnings.map((i) => `Narration package: ${issueLine(i)}`));
+  if (narration.audio.metadata?.synthetic) {
+    warnings.push("Narration package audio is marked SYNTHETIC (test tones): not real narration.");
+  }
+  return { document: narration, measuredAudioMs, audioSrc };
+};
+
 /**
  * Reads the audio, manifest and caption files referenced by the config, measures real
  * durations and resolves every scene to frames. Used from `calculateMetadata`.
@@ -191,7 +307,14 @@ export const resolveVideo = async (config: VideoConfig): Promise<ResolvedVideo> 
 
   let narrationDurationSec: number | null = null;
   let narrationMissing = false;
-  if (config.narration?.file) {
+  let narrationPackage: LoadedNarrationPackage | null = null;
+  if (config.narration?.package) {
+    if (config.narration.file || config.narration.manifestFile) {
+      warnings.push("narration.package is set, so narration.file and narration.manifestFile are ignored.");
+    }
+    narrationPackage = await loadNarrationPackage(config.narration.package, warnings);
+    narrationMissing = narrationPackage === null || narrationPackage.measuredAudioMs === null;
+  } else if (config.narration?.file) {
     narrationDurationSec = await getAudioDurationSec(config.narration.file);
     narrationMissing = narrationDurationSec === null;
     if (narrationMissing) {
@@ -202,7 +325,7 @@ export const resolveVideo = async (config: VideoConfig): Promise<ResolvedVideo> 
   }
 
   let manifest: SceneManifest | null = null;
-  if (config.narration?.manifestFile) {
+  if (!config.narration?.package && config.narration?.manifestFile) {
     if (await staticFileExists(config.narration.manifestFile)) {
       const text = await fetchStaticText(config.narration.manifestFile);
       try {
@@ -254,6 +377,7 @@ export const resolveVideo = async (config: VideoConfig): Promise<ResolvedVideo> 
   );
 
   return buildResolvedVideo(config, {
+    narration: narrationPackage,
     narrationDurationSec,
     narrationMissing,
     manifest,

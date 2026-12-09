@@ -20,3 +20,10 @@ public/shared/sfx/
 
 # Personal presenter photos stay local (the SVG placeholder and README are committed).
 public/presenters/personal/
+
+# Original personal reaction sheet (kept untouched, never published).
+public/presenters/source/
+
+# Generated synthetic narration fixture (npm run narration:fixture). Deterministic, so never committed.
+fixtures/narration-package/
+public/videos/fixture-narration/

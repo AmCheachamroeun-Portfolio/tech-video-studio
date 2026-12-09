@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectId": "api-basics-example",
+  "title": "How an API works (documentation example)",
+  "language": "mixed",
+  "audio": {
+    "file": "narration.wav",
+    "durationMs": 21000,
+    "metadata": { "format": "wav", "sampleRateHz": 24000, "channels": 1, "bitDepth": 16 }
+  },
+  "segments": [
+    {
+      "id": "001",
+      "sceneId": "hook",
+      "startMs": 400,
+      "endMs": 3800,
+      "text": "តើកម្មវិធីទទួលបានទិន្នន័យពី Server យ៉ាងដូចម្តេច?"
+    },
+    {
+      "id": "002",
+      "sceneId": "request",
+      "startMs": 4500,
+      "endMs": 7900,
+      "text": "Client ផ្ញើ request ទៅ Server",
+      "words": [
+        { "text": "Client", "startMs": 4500, "endMs": 5200 },
+        { "text": "ផ្ញើ", "startMs": 5300, "endMs": 5900 },
+        { "text": "request", "startMs": 6000, "endMs": 6900 },
+        { "text": "ទៅ", "startMs": 7000, "endMs": 7300 },
+        { "text": "Server", "startMs": 7350, "endMs": 7900 }
+      ]
+    },
+    {
+      "id": "003",
+      "sceneId": "request",
+      "startMs": 8200,
+      "endMs": 11800,
+      "text": "GET /users មានន័យថា សុំបញ្ជីអ្នកប្រើ",
+      "captionText": "GET /users = សុំបញ្ជីអ្នកប្រើ",
+      "pronunciation": [{ "term": "GET", "spoken": "get" }]
+    },
+    {
+      "id": "004",
+      "sceneId": "response",
+      "startMs": 13500,
+      "endMs": 17000,
+      "text": "Server ឆ្លើយតបជាមួយ 200 OK"
+    },
+    {
+      "id": "005",
+      "sceneId": "response",
+      "startMs": 17400,
+      "endMs": 20600,
+      "text": "One request, one response."
+    }
+  ],
+  "pauses": [{ "startMs": 11800, "endMs": 13500, "afterSegmentId": "003", "reason": "let the request diagram settle" }],
+  "generator": { "name": "example", "version": "1.0.0" }
+}

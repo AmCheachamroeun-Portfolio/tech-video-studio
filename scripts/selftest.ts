@@ -8,7 +8,10 @@ import { GEO, layoutOverlaps, rects, sceneLayouts } from "../src/compositions/de
 import { fitsTwoLines } from "../src/lib/captionFit";
 import { browserHeightFor, contains, findOverlaps, safeRect, STAGE, USER_LIST } from "../src/lib/layout";
 import { DUR, inRange, PACING } from "../src/lib/pacing";
-import { poseToward, resolvePose } from "../src/components/presenter/poses";
+import { poseToward, resolveAvailablePose, resolvePose, resolvePoseFile } from "../src/components/presenter/poses";
+import { presenterBox } from "../src/components/presenter/Presenter";
+import { PERSONAL_IMAGE_SIZE, PERSONAL_MIRRORS, PERSONAL_POSES, defaultPresenterKind, presenterAssets, resolvePresenterAssets } from "../src/config/presenters";
+import { FIRST_HALF, PRESENTER_CLEARANCE, PRESENTER_SCALE, PRESENTER_SIDES, PRESENTER_WINDOWS, SECOND_HALF } from "../src/compositions/demoV2/presenterPlan";
 import { TABLE_HEAD_HEIGHT, TABLE_ROW_HEIGHT, TABLE_TITLE_HEIGHT, dataTableHeight, jsonCardHeight, JSON_LINE_HEIGHT } from "../src/components/diagrams/data";
 import { paginateCues, parseSrtCues, parseTimingJson, parseVttCues } from "../src/lib/captions";
 import { buildResolvedVideo } from "../src/lib/resolve";
@@ -292,15 +295,107 @@ test("layout: table and JSON card heights equal their content", () => {
 
 test("presenter: poses follow the timeline and point toward targets", () => {
   const anchor = { x: 224, y: 1285 };
-  assert.equal(poseToward(anchor, { x: 800, y: 910 }), "pointRight");
-  assert.equal(poseToward({ x: 800, y: 1285 }, { x: 100, y: 910 }), "pointLeft");
-  assert.equal(poseToward({ x: 800, y: 1285 }, { x: 690, y: 360 }), "pointUp");
+  assert.equal(poseToward(anchor, { x: 800, y: 910 }), "pointUpRight", "default pointing is diagonal up-right");
+  assert.equal(poseToward({ x: 800, y: 1285 }, { x: 100, y: 910 }), "pointUpLeft");
+  assert.equal(poseToward({ x: 800, y: 1285 }, { x: 690, y: 360 }), "pointUpLeft", "a target up and slightly left still points up-left");
+  assert.equal(poseToward({ x: 800, y: 1285 }, { x: 800, y: 360 }), "pointUp", "only a target straight above is pointUp");
   const tl = [{ at: 0, pose: "thinking" as const }, { at: 100, pointAt: { x: 800, y: 910 } }];
   assert.equal(resolvePose(tl, 50, anchor).pose, "thinking");
   const later = resolvePose(tl, 104, anchor);
-  assert.equal(later.pose, "pointRight");
+  assert.equal(later.pose, "pointUpRight");
   assert.equal(later.previous, "thinking");
   assert.equal(later.sinceChange, 4);
+});
+
+test("presenter: the personal reaction pack is the default and anime stays selectable", () => {
+  assert.equal(defaultPresenterKind, "personal");
+  assert.equal(resolvePresenterAssets(undefined), presenterAssets.personal);
+  assert.equal(resolvePresenterAssets("anime").kind, "svg");
+  const personal = presenterAssets.personal;
+  assert.equal(personal.kind, "images");
+  if (personal.kind === "images") {
+    assert.equal(personal.dir, "presenters/personal");
+    assert.deepEqual(personal.availablePoses, PERSONAL_POSES);
+  }
+});
+
+test("presenter: missing poses fall back to the closest available reaction, never to a broken image", () => {
+  assert.equal(resolveAvailablePose("pointUp", PERSONAL_POSES), "pointUpRight");
+  assert.equal(resolveAvailablePose("pointRight", PERSONAL_POSES), "pointUpRight");
+  assert.equal(resolveAvailablePose("pointLeft", PERSONAL_POSES), "explaining");
+  assert.equal(resolveAvailablePose("pointUpLeft", PERSONAL_POSES), "explaining", "without mirroring the up-left point never shows a wrong-way photo");
+  assert.equal(resolveAvailablePose("happy", PERSONAL_POSES), "confident");
+  assert.equal(resolveAvailablePose("confused", PERSONAL_POSES), "thinking");
+  assert.equal(resolveAvailablePose("thinking", PERSONAL_POSES), "thinking");
+  assert.equal(resolveAvailablePose("happy", ["neutral"]), "neutral");
+});
+
+test("presenter: optional mirroring flips the up-right point into an up-left point and never touches other poses", () => {
+  assert.deepEqual(PERSONAL_MIRRORS, { pointUpLeft: "pointUpRight" });
+  assert.deepEqual(resolvePoseFile("pointUpRight", PERSONAL_POSES, PERSONAL_MIRRORS, true), { file: "pointUpRight", flip: false });
+  assert.deepEqual(resolvePoseFile("pointUpLeft", PERSONAL_POSES, PERSONAL_MIRRORS, true), { file: "pointUpRight", flip: true });
+  assert.deepEqual(resolvePoseFile("pointUpLeft", PERSONAL_POSES, PERSONAL_MIRRORS, false), { file: "explaining", flip: false }, "mirroring is opt-in");
+  assert.deepEqual(resolvePoseFile("pointUpLeft", PERSONAL_POSES, {}, true), { file: "explaining", flip: false }, "no mirror source listed");
+  for (const p of PERSONAL_POSES) {
+    assert.equal(resolvePoseFile(p, PERSONAL_POSES, PERSONAL_MIRRORS, true).flip, false, `${p} is never flipped`);
+  }
+  const pack = presenterAssets.personal;
+  assert.ok(pack.kind === "images" && pack.mirrors === PERSONAL_MIRRORS, "the personal pack lists its mirrors");
+});
+
+test("presenter: Demo V2 plan uses only poses the personal pack can show, in the right contexts, and is not in every scene", () => {
+  const aspect = PERSONAL_IMAGE_SIZE.width / PERSONAL_IMAGE_SIZE.height;
+  const shown = new Set<string>();
+  const flipped: string[] = [];
+  const halves = [
+    { tl: FIRST_HALF, side: PRESENTER_SIDES.first, mirror: false },
+    { tl: SECOND_HALF, side: PRESENTER_SIDES.second, mirror: true },
+  ];
+  for (const { tl, side, mirror } of halves) {
+    const b = presenterBox(side, PRESENTER_SCALE, aspect);
+    const anchor = { x: b.x + b.width / 2, y: b.y + b.height };
+    for (const k of tl) {
+      const pose = k.pose ?? (k.pointAt ? poseToward(anchor, k.pointAt) : "neutral");
+      const r = resolvePoseFile(pose, PERSONAL_POSES, PERSONAL_MIRRORS, mirror);
+      shown.add(r.file);
+      if (r.flip) flipped.push(pose);
+      if (k.pointAt) {
+        // Pointing must lead toward the target: a flipped or unflipped up-right/up-left photo, never the wrong way.
+        const towardRight = k.pointAt.x > anchor.x;
+        assert.ok(pose.startsWith("pointUp"), "pointing uses a diagonal-up pose");
+        assert.equal(towardRight, r.file === "pointUpRight" && !r.flip, `${pose} at (${k.pointAt.x},${k.pointAt.y}) leads toward the target`);
+      }
+    }
+  }
+  for (const p of PERSONAL_POSES) assert.ok(shown.has(p), `plan uses ${p}`);
+  assert.ok(flipped.length >= 2, "the right-hand presenter uses the mirrored up-left point");
+  assert.equal(PRESENTER_SIDES.first, "left");
+  assert.equal(PRESENTER_SIDES.second, "right");
+  assert.equal(FIRST_HALF[0].pose, "neutral", "introduction is neutral");
+  assert.equal(SECOND_HALF[SECOND_HALF.length - 1].pose, "confident", "the takeaway is confident");
+  // Optional per scene: the presenter is absent for the first part of the data scene.
+  const gap = PRESENTER_WINDOWS.second.enterAt - (PRESENTER_WINDOWS.first.exitAt + 18);
+  assert.ok(gap > 90, `presenter steps out for ${gap} frames`);
+  // Keyframes are time-ordered.
+  for (const tl of [FIRST_HALF, SECOND_HALF]) for (let i = 1; i < tl.length; i++) assert.ok(tl[i].at > tl[i - 1].at);
+});
+
+test("presenter: the personal presenter stays inside its own band and clear of diagrams, captions and the safe zone", () => {
+  const aspect = PERSONAL_IMAGE_SIZE.width / PERSONAL_IMAGE_SIZE.height;
+  for (const side of ["left", "right"] as const) {
+  const box = { id: "presenter", ...presenterBox(side, PRESENTER_SCALE, aspect) };
+  assert.ok(contains(STAGE.presenter, box), `${side}: inside the presenter band`);
+  assert.ok(contains(safeRect(), box), `${side}: inside the platform-safe rectangle`);
+  for (const name of Object.keys(sceneLayouts)) {
+    const others = sceneLayouts[name].filter((r) => r !== STAGE.presenter);
+    assert.deepEqual(findOverlaps([...others, box]), [], `${side}: no overlap in scene ${name}`);
+    for (const r of others.filter((o) => o.id !== "caption" && o !== STAGE.headline)) {
+      const gap = box.y - (r.y + r.height);
+      const sideBySide = box.x + box.width <= r.x || r.x + r.width <= box.x;
+      assert.ok(sideBySide || gap >= PRESENTER_CLEARANCE, `${side}: ${r.id} keeps ${PRESENTER_CLEARANCE}px clear of the presenter in scene ${name} (gap ${gap})`);
+    }
+  }
+  }
 });
 
 console.log(`\n${passed} tests passed`);

@@ -41,11 +41,17 @@
     "verify:assets": "node scripts/verify-assets.mjs",
     "probe": "node scripts/probe-video.mjs",
     "new-video": "node scripts/new-video.mjs",
-    "check": "npm run lint && npm run test:logic && npm run verify:assets",
+    "check": "npm run lint && npm run test && npm run verify:assets",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "test:logic": "esbuild scripts/selftest.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/selftest.mjs --log-level=warning && node node_modules/.cache/selftest.mjs",
-    "render:doctor": "node scripts/render-doctor.mjs"
+    "narration:import": "esbuild scripts/narration-import.ts --bundle --platform=node --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=node_modules/.cache/narration-import.mjs --log-level=warning && node node_modules/.cache/narration-import.mjs",
+    "narration:fixture:generate": "esbuild scripts/narration-fixture.ts --bundle --platform=node --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=node_modules/.cache/narration-fixture.mjs --log-level=warning && node node_modules/.cache/narration-fixture.mjs",
+    "narration:fixture": "npm run narration:fixture:generate && npm run narration:import -- fixtures/narration-package --id fixture-narration --force",
+    "test:narration": "esbuild scripts/narrationtest.ts --bundle --platform=node --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=node_modules/.cache/narrationtest.mjs --log-level=warning && node node_modules/.cache/narrationtest.mjs",
+    "test": "npm run test:logic && npm run test:narration",
+    "render:doctor": "node scripts/render-doctor.mjs",
+    "presenter:cutout": "python3 scripts/presenter-cutout.py --preview"
   },
   "allowScripts": {
     "esbuild": false

@@ -42,6 +42,14 @@ const SPECS: Record<PoseName, Spec> = {
     eyes: "side", mouth: "smile", browL: -2, browR: -2, tiltL: 0, tiltR: 0, tilt: 3,
     arms: [{ from: SHOULDER_R, via: [350, 262], to: [394, 226], hand: "point" }],
   },
+  pointUpRight: {
+    eyes: "side", mouth: "smile", browL: -2, browR: -4, tiltL: 0, tiltR: 0, tilt: 3,
+    arms: [{ from: SHOULDER_R, via: [348, 238], to: [388, 150], hand: "point" }],
+  },
+  pointUpLeft: {
+    eyes: "side", mouth: "smile", browL: -4, browR: -2, tiltL: 0, tiltR: 0, tilt: -3,
+    arms: [{ from: SHOULDER_L, via: [52, 238], to: [12, 150], hand: "point" }],
+  },
   pointUp: {
     eyes: "up", mouth: "smile", browL: -6, browR: -6, tiltL: 0, tiltR: 0, tilt: 2,
     arms: [{ from: SHOULDER_R, via: [338, 200], to: [350, 70], hand: "point" }],

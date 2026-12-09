@@ -4,7 +4,7 @@ A reusable Remotion system for 9:16 (1080×1920, 30 fps) Khmer and English techn
 
 It is a toolbox, not a single video: animated technical objects (browser, server, database, API…), educational layouts, a subtitle system, a presenter character, an audio layer and a typed config. Two silent demos show it working:
 
-- `TechStudioDemoV2` — "How an API Works", about 44 s, **Mint & Emerald** theme, presenter, new captions (the current reference).
+- `TechStudioDemoV2` — "How an API Works", about 44 s, **Mint & Emerald** theme, your personal presenter, new captions (the current reference).
 - `TechStudioDemo` — the original 15 s V1 demo, kept for comparison (light theme, dark caption pill).
 
 Plain-language version: you describe a video as a list of scenes in one config file. The studio lays out the timing, draws the scenes, adds subtitles, and (once you add a recording) plays your voice in sync.
@@ -40,8 +40,12 @@ Paths with spaces are fine; all scripts resolve paths from the project root.
 | `npm run lint` | `eslint src` and `tsc` |
 | `npm run verify:assets` | Check fonts, licences, audio files, manifests, `.gitignore` |
 | `npm run probe -- out/x.mp4 --size 1080x1920 --fps 30 --seconds 15` | ffprobe report and checks |
-| `npm run test:logic` | Pure-logic tests (timing, captions, resolver) |
-| `npm run check` | lint + logic tests + asset check |
+| `npm run test:logic` | Pure-logic tests (layout, presenter, timing, captions, resolver) |
+| `npm run test:narration` | Narration contract, importer, ZIP safety, frames, sync and duration tests |
+| `npm run test` | Both test suites |
+| `npm run check` | lint + all tests + asset check |
+| `npm run narration:import -- <folder\|zip>` | Validate and import a narration package into `public/videos/<id>/` (`--dry-run`, `--force`, `--id`) |
+| `npm run narration:fixture` | Generate and import the SYNTHETIC test package `fixture-narration` (composition `NarrationFixture`) |
 | `npm run new-video -- <id> "Title"` | Scaffold a new video |
 
 ## Folder structure
@@ -82,7 +86,7 @@ Vertical plan: headline 232–372, stage 380–1010, presenter 1010–1285, capt
 
 ## Presenter
 
-An optional character with ten poses that reacts by scene timing (no lip sync). The built-in drawing is a placeholder; you can use your own transparent images. See [docs/PRESENTER.md](docs/PRESENTER.md).
+A host who reacts beside the diagram, using whole-pose changes timed to the scenes (no lip sync). **Your personal reaction pack is the default** (`public/presenters/personal/<pose>.png`, six transparent poses, git-ignored). Pointing is a diagonal up-right pose by default; an optional on-screen mirror gives up-left (`allowMirror`). The original anime-style placeholder is still available: set `presenter="anime"` (or `"none"`) on the composition, or change `defaultPresenterKind` in `src/config/presenters.ts`. If the personal files are missing (a fresh clone), the placeholder is shown instead of failing. Local setup, replacing or adding poses and image requirements: [docs/PRESENTER.md](docs/PRESENTER.md).
 
 ## Add a new video
 
@@ -93,7 +97,9 @@ An optional character with ten poses that reacts by scene timing (no lip sync). 
 
 ## Narration, subtitles and sync
 
-See [docs/NARRATION.md](docs/NARRATION.md). In short:
+**Narration package (recommended, drives scene timing, captions and length):** the voice project exports `narration.wav` + `timing.json`; `npm run narration:import -- <folder-or-zip>`; set `narration: { package: "videos/<id>" }`. Specs: [docs/NARRATION_FORMAT.md](docs/NARRATION_FORMAT.md), [docs/VOICE_STUDIO_INTEGRATION.md](docs/VOICE_STUDIO_INTEGRATION.md), `schemas/narration.schema.json`, `examples/narration/`.
+
+**Legacy files** (still supported), see [docs/NARRATION.md](docs/NARRATION.md). In short:
 
 - Put `narration.wav` or `.mp3` in `public/videos/<id>/` and set `narration.file` in the config. The total duration is read from the file.
 - Optional `subtitles.srt`, `.vtt` or `.json`, and `scenes.json` (scene start/end seconds).
@@ -122,7 +128,8 @@ See [docs/COMPONENTS.md](docs/COMPONENTS.md).
 ## Known limitations
 
 - Rendering needs Remotion's headless Chrome. On the machine this was built with, a render failed with "Target closed" even for a trivial composition, and the cause was not found from the agent sandbox. Run `npm run render:doctor`: it checks the browser binary and your Node/macOS setup, retries with safer flags, and prints next steps (`npm run render:doctor -- --reinstall-browser`, `--browser-executable`, `--chrome-mode=chrome-for-testing`). Do not disable browser security to get around it.
-- Demo V2 has **not** been rendered to an MP4 yet; it was only previewed in Studio. Its Khmer sample captions are estimates and need a native-speaker review. The presenter art is a placeholder.
+- Demo V2 has **not** been rendered to an MP4 yet; it was only previewed in Studio. Its Khmer sample captions are estimates and need a native-speaker review.
+- The personal presenter images come from a ~506 px-per-pose source sheet, so they are not high-resolution; the personal pack has no pointLeft, pointUp, happy or confused photos (neighbouring poses are used), and the up-left point is a mirror of the up-right photo.
 - The self-tests (`npm run test:logic`) need the esbuild binary for your OS, so run `npm install` on your own machine.
 - Duration of an audio file is read in the browser at render time; very unusual codecs may fail. WAV and MP3 are supported.
 - Remotion Studio may show "Can't save default props" for the demo, because its config is passed as one nested object. Edit `config.ts` directly instead of using the Studio props panel.
