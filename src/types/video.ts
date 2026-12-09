@@ -92,8 +92,22 @@ export type SoundEffectConfig = {
   volume?: number;
 };
 
+/**
+ * Caption look.
+ *  - "plain": no background, dark emerald text, emerald keywords (default).
+ *  - "marker": plain, plus a tinted band behind keywords.
+ *  - "pill": light, soft pill for busy scenes.
+ *  - "dark": the original heavy dark pill, for scenes that genuinely need it.
+ */
+export type CaptionVariant = "plain" | "marker" | "pill" | "dark";
+
 export type CaptionTrackConfig = {
   language: CaptionLanguage;
+  variant?: CaptionVariant;
+  /** Highlight the spoken word. Only takes effect for cues with real word timestamps. */
+  wordHighlight?: boolean;
+  /** Font size in px (default 48). */
+  fontSize?: number;
   /** SRT, VTT or timing JSON, relative to `public/`. Format is inferred from the extension. */
   file?: string;
   /** Cues already on the composition timeline. */
@@ -158,6 +172,8 @@ export type TechVideoProps = {
   config: VideoConfig;
   /** Filled in by `calculateMetadata`. When absent the component resolves synchronously. */
   resolved?: ResolvedVideo;
+  /** Studio only: draw the safe-zone guides. Never drawn in renders. Toggle it in the props panel. */
+  showSafeArea?: boolean;
 };
 
 export type SceneComponentProps = {

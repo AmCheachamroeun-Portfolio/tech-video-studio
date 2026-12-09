@@ -17,3 +17,6 @@ public/videos/**/*.ogg
 public/shared/music/
 public/shared/sfx/
 !public/videos/**/.gitkeep
+
+# Personal presenter photos stay local (the SVG placeholder and README are committed).
+public/presenters/personal/

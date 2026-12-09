@@ -4,14 +4,14 @@ import { Appear } from "../../components/animation/Appear";
 import { Camera } from "../../components/animation/Camera";
 import { DataTransform, RequestResponse, StatusBadge } from "../../components/diagrams/flow";
 import { BrowserWindow, DatabaseNode, ServerNode } from "../../components/diagrams/nodes";
-import { useAccent } from "../../components/diagrams/illustrations";
+import { UserListView, UserRecord } from "../../components/diagrams/data";
+import { browserHeightFor } from "../../lib/layout";
 import { ComparisonLayout } from "../../components/layouts/ComparisonLayout";
 import { SummaryList, Takeaway } from "../../components/layouts/Closing";
 import { useSafeArea } from "../../components/layouts/SafeArea";
 import { AnimatedText } from "../../components/typography/AnimatedText";
 import { KeywordChips, TopicTitle } from "../../components/typography/Educational";
 import { Txt } from "../../components/typography/Txt";
-import { useTheme } from "../../config/ThemeContext";
 import { easings, progress } from "../../lib/animation";
 import type { SceneComponentProps, SceneRegistry } from "../../types/video";
 
@@ -47,6 +47,8 @@ const TitleScene: React.FC<SceneComponentProps> = () => (
   </Centered>
 );
 
+const USERS: UserRecord[] = [{ id: 1, name: "Ada" }, { id: 2, name: "Linus" }, { id: 3, name: "Grace" }];
+
 type Phase = { from: number; to: number; text: string; keywords: string[] };
 
 const PHASES: Phase[] = [
@@ -81,42 +83,9 @@ const PhaseText: React.FC<{ text: string; keywords: string[]; last: number }> = 
   );
 };
 
-const ResultRows: React.FC<{ delay: number }> = ({ delay }) => {
-  const theme = useTheme();
-  const a = useAccent("teal");
-  const names = ["Ada", "Linus", "Grace"];
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      {names.map((name, i) => (
-        <Appear key={name} delay={delay + i * 5} from="up" distance={16}>
-          <div style={{ display: "flex", alignItems: "center", gap: 18, background: theme.colors.backgroundAlt, borderRadius: 18, padding: "8px 18px" }}>
-            <div style={{ width: 36, height: 36, borderRadius: 18, background: a.solid }} />
-            <Txt size={36} weight={700}>
-              {name}
-            </Txt>
-          </div>
-        </Appear>
-      ))}
-    </div>
-  );
-};
-
-const SkeletonRows: React.FC<{ hideAt: number }> = ({ hideAt }) => {
-  const frame = useCurrentFrame();
-  const theme = useTheme();
-  const gone = progress(frame, hideAt, 8, easings.exit);
-  return (
-    <div style={{ position: "absolute", left: 28, right: 28, top: 28, display: "flex", flexDirection: "column", gap: 14, opacity: 1 - gone }}>
-      {[0.8, 0.55, 0.7].map((w, i) => (
-        <div key={i} style={{ height: 40, width: `${w * 100}%`, borderRadius: 14, background: theme.colors.inkTint }} />
-      ))}
-    </div>
-  );
-};
-
 const FlowScene: React.FC<SceneComponentProps> = () => {
   const frame = useCurrentFrame();
-  const browser = { x: 540, y: 520 };
+  const browser = { x: 540, y: 535 };
   const server = { x: 270, y: 980 };
   const db = { x: 810, y: 980 };
   const serverStatus = frame < 18 ? "idle" : frame < 48 ? "active" : frame < 102 ? "loading" : frame < 150 ? "active" : "success";
@@ -127,11 +96,9 @@ const FlowScene: React.FC<SceneComponentProps> = () => {
       <PhaseTitle />
       <Camera from={{ scale: 1, y: 0 }} to={{ scale: 1.045, y: -12 }} duration={200} originX={540} originY={760}>
         <Appear delay={0} from="down" distance={40} style={{ position: "absolute", inset: 0 }}>
-          <BrowserWindow x={browser.x} y={browser.y} width={760} height={290} url="app.example.com/users" status={browserStatus} accent="blue">
-            <SkeletonRows hideAt={150} />
-            <div style={{ position: "absolute", left: 28, top: 28 }}>
-              <ResultRows delay={152} />
-            </div>
+          {/* Height comes from browserHeightFor(3): the window always fits all three users. */}
+          <BrowserWindow x={browser.x} y={browser.y} width={760} height={browserHeightFor(3)} url="app.example.com/users" status={browserStatus} accent="blue">
+            <UserListView users={USERS} skeletonAt={4} revealAt={152} accent="teal" />
           </BrowserWindow>
         </Appear>
         <Appear delay={4} from="up" distance={40} style={{ position: "absolute", inset: 0 }}>
@@ -143,7 +110,7 @@ const FlowScene: React.FC<SceneComponentProps> = () => {
 
         {/* Browser <-> Server: request goes out at 18, response comes back at 132 after the database work. */}
         <RequestResponse
-          from={{ x: 345, y: 668 }}
+          from={{ x: 345, y: 700 }}
           to={{ x: 345, y: 846 }}
           start={18}
           travel={26}

@@ -41,7 +41,7 @@ export const StepList: React.FC<StepListProps> = ({ steps, accent = "blue", star
                 borderRadius: 32,
                 background: theme.colors.surface,
                 border: `4px solid ${active > 0.5 ? a.solid : theme.colors.line}`,
-                boxShadow: active > 0.5 ? "0 14px 34px rgba(27,31,36,0.10)" : "0 6px 18px rgba(27,31,36,0.04)",
+                boxShadow: active > 0.5 ? "0 14px 34px rgba(23,55,46,0.10)" : "0 6px 18px rgba(23,55,46,0.04)",
                 scale: 1 + 0.02 * active,
               }}
             >

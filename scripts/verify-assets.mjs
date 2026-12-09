@@ -102,6 +102,20 @@ for (const file of walk(join(root, "public/videos")).filter((f) => /manifest.*\.
   }
 }
 
+console.log("Presenter image sets (public/presenters/<name>/<pose>.png|webp)");
+const POSES = ["neutral", "thinking", "pointLeft", "pointRight", "pointUp", "explaining", "surprised", "confused", "happy", "confident"];
+const presentersDir = join(root, "public/presenters");
+if (!existsSync(presentersDir)) {
+  ok("none (the built-in SVG placeholder presenter is used)");
+} else {
+  for (const name of readdirSync(presentersDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
+    const files = readdirSync(join(presentersDir, name));
+    const have = POSES.filter((p) => files.some((f) => f === `${p}.png` || f === `${p}.webp`));
+    if (!have.includes("neutral")) errors.push(`public/presenters/${name} has no neutral.png/.webp (required fallback pose)`);
+    else ok(`${name}: ${have.length}/${POSES.length} poses` + (have.length < POSES.length ? ` (missing poses fall back to neutral: ${POSES.filter((p) => !have.includes(p)).join(", ")})` : ""));
+  }
+}
+
 console.log("Git ignore");
 const ignore = existsSync(join(root, ".gitignore")) ? readFileSync(join(root, ".gitignore"), "utf8") : "";
 for (const needle of ["out", "public/videos/**/*.wav", "public/videos/**/*.mp3"]) {

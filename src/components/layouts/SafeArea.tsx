@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useRemotionEnvironment, useVideoConfig } from "remotion";
 import { getFormat } from "../../config/formats";
+import { Rect, STAGE } from "../../lib/layout";
 
 /** Hook returning the social-media safe area for the current composition size. */
 export const useSafeArea = () => {
@@ -36,7 +37,17 @@ export const SafeArea: React.FC<{ children: React.ReactNode; align?: "center" | 
   );
 };
 
-/** Dashed outline of the safe area and caption zone. Visible in Studio only, never in renders. */
+const ZONES: { rect: Rect; label: string; color: string }[] = [
+  { rect: STAGE.headline, label: "headline", color: "217,119,6" },
+  { rect: STAGE.stage, label: "stage", color: "7,135,109" },
+  { rect: STAGE.presenter, label: "presenter", color: "47,122,158" },
+  { rect: STAGE.caption, label: "captions", color: "207,75,63" },
+];
+
+/**
+ * Development-only guides: the platform-safe rectangle plus the headline / stage / presenter /
+ * caption bands. Visible in Studio only (`showSafeArea`), never in renders.
+ */
 export const SafeAreaGuide: React.FC<{ enabled?: boolean }> = ({ enabled = false }) => {
   const env = useRemotionEnvironment();
   const s = useSafeArea();
@@ -52,9 +63,29 @@ export const SafeAreaGuide: React.FC<{ enabled?: boolean }> = ({ enabled = false
           right: s.right,
           top: s.top,
           bottom: s.bottom,
-          border: "3px dashed rgba(217,63,74,0.7)",
+          border: "3px dashed rgba(207,75,63,0.75)",
         }}
       />
+      {ZONES.map((z) => (
+        <div
+          key={z.label}
+          style={{
+            position: "absolute",
+            left: z.rect.x,
+            top: z.rect.y,
+            width: z.rect.width,
+            height: z.rect.height,
+            border: `2px dashed rgba(${z.color},0.55)`,
+            background: `rgba(${z.color},0.04)`,
+            fontFamily: "monospace",
+            fontSize: 22,
+            color: `rgba(${z.color},0.95)`,
+            padding: 6,
+          }}
+        >
+          {z.label}
+        </div>
+      ))}
     </AbsoluteFill>
   );
 };

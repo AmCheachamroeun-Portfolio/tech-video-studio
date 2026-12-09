@@ -14,7 +14,7 @@ export type AnimatedTextProps = Omit<TxtProps, "children"> & {
   distance?: number;
   /** Words matched here are drawn in the accent colour. */
   keywords?: string[];
-  keywordTone?: "blue" | "teal" | "orange";
+  keywordTone?: "blue" | "teal" | "orange" | "emerald" | "amber";
 };
 
 /**

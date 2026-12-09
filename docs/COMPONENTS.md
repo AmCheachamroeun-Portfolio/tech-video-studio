@@ -11,6 +11,9 @@ All animation is driven by `useCurrentFrame`; no CSS transitions, so renders are
 ## Technical objects (`components/diagrams/nodes.tsx`)
 `BrowserWindow`, `ServerNode`, `DatabaseNode`, `ClientDevice`, `MobileDevice`, `ApiEndpoint`, `CloudService`, `CacheNode`, `MessageQueue`, `ContainerNode`, `Terminal`, `CodeEditor`, `NetworkNode`, `FileDocument`, `AuthToken`.
 
+## Data views (`components/diagrams/data.tsx`)
+`UserListView` (skeleton → rows), `DataTable` (columns, row sweep, `dataTableHeight`), `JsonCard` (line-by-line reveal, `jsonCardHeight`). `BrowserWindow` is sized by `browserHeightFor(rows)` from `lib/layout.ts`.
+
 ## Data flow (`components/diagrams/flow.tsx`)
 `Connection`, `DataPacket`, `RequestResponse`, `StatusBadge`, `DataTransform`, `ProcessingLanes`.
 
@@ -20,11 +23,20 @@ All animation is driven by `useCurrentFrame`; no CSS transitions, so renders are
 ## Text
 `Txt` auto-detects Khmer (Kantumruy Pro, line height ≥ 1.6, no letter spacing); `Highlight`, `AnimatedText`.
 
+## Presenter (`components/presenter`)
+`Presenter` (timeline, side, scale, anchor, enter/exit, idle, image or SVG assets), `Character` (placeholder), `resolvePose`, `poseToward`. See PRESENTER.md.
+
+## Layout and pacing libraries
+`lib/layout.ts`: `STAGE` bands, `safeRect`, `findOverlaps`, `contains`, `browserHeightFor`. `lib/pacing.ts`: `PACING` ranges, `DUR`. `lib/captionFit.ts`: `fitsTwoLines`. All covered by `scripts/selftest.ts`.
+
 ## Engine
-`TechVideo` lays scenes out with `TransitionSeries`, adds background, subtitles, audio and progress.
+`TechVideo` lays scenes out with `TransitionSeries`, adds background, an optional `overlay` (e.g. presenters), subtitles, audio and progress.
+
+## Background (`components/layouts/Background.tsx`)
+Variants `grid` (default, fine square grid + soft mint light), `perspective`, `dots`. Slow deterministic drift; no particles or glow.
 
 ## Subtitles and audio
-`SubtitleOverlay`, `NarrationTrack`, `SceneAudio`, `BackgroundMusic` (default volume 0.12, ducking), `SoundEffects`, `AudioStatusBadge` (Studio only).
+`SubtitleOverlay` (variants `plain`, `marker`, `pill`, `dark`; word highlight only with real word timestamps), `NarrationTrack`, `SceneAudio`, `BackgroundMusic` (default volume 0.12, ducking), `SoundEffects`, `AudioStatusBadge` (Studio only).
 
 ## Theme
-`defaultTheme`: background #FAF9F6, ink #1B1F24, blue #2563EB, teal #0E9F8E, orange #EE7B1C.
+`defaultTheme` = Mint & Emerald: background #F1FAF6, near-white #FCFDFB, grid #C5E4D7, glow #C5EFDC, emerald #07876D, ink #17372E, secondary #59776B, surface #FFFFFF, success #059669, amber #D97706. `lightTheme` is the original palette. Registry: `themes` in `src/config/theme.ts`.

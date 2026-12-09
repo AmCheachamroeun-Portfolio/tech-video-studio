@@ -32,7 +32,7 @@ export const Takeaway: React.FC<TakeawayProps> = ({ label = "Key takeaway", text
           background: theme.colors.surface,
           border: `4px solid ${theme.colors.line}`,
           padding: "52px 56px 56px",
-          boxShadow: "0 20px 48px rgba(27,31,36,0.09)",
+          boxShadow: "0 20px 48px rgba(23,55,46,0.09)",
           display: "flex",
           flexDirection: "column",
           gap: 26,

@@ -1,5 +1,5 @@
 import { PORTRAIT } from "../../config/formats";
-import { defaultTheme } from "../../config/theme";
+import { lightTheme } from "../../config/theme";
 import type { VideoConfig } from "../../types/video";
 
 /**
@@ -17,7 +17,8 @@ export const demoConfig: VideoConfig = {
   width: PORTRAIT.width,
   height: PORTRAIT.height,
   fps: PORTRAIT.fps,
-  theme: defaultTheme,
+  /** V1 keeps the original off-white / blue look so it can be compared with TechStudioDemoV2. */
+  theme: lightTheme,
   outputFileName: "tech-studio-demo.mp4",
   showProgress: true,
   defaultTransition: { kind: "fade", durationInFrames: 12 },
@@ -29,6 +30,8 @@ export const demoConfig: VideoConfig = {
   ],
   captions: {
     language: "mixed",
+    variant: "dark",
+    fontSize: 50,
     keywords: ["HTTP request", "SQL", "JSON", "REST", "gRPC", "Protobuf", "Request", "Response"],
     // Inline cues. They are `estimated` because there is no narration to measure them against.
     cues: [

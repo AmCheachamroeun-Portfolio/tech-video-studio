@@ -162,7 +162,7 @@ export const DataPacket: React.FC<DataPacketProps> = ({
           color: theme.colors.surface,
           opacity,
           scale: 0.6 + 0.4 * appear + (t >= 1 && !stay ? 0.15 * gone : 0),
-          boxShadow: showLabel ? "0 12px 26px rgba(27,31,36,0.18)" : "none",
+          boxShadow: showLabel ? "0 12px 26px rgba(23,55,46,0.18)" : "none",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -277,7 +277,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ x, y, kind, text, dela
         background: bg,
         color: fg,
         border: kind === "loading" ? `3px solid ${theme.colors.line}` : "none",
-        boxShadow: "0 12px 28px rgba(27,31,36,0.14)",
+        boxShadow: "0 12px 28px rgba(23,55,46,0.14)",
         whiteSpace: "nowrap",
       }}
     >
@@ -337,7 +337,7 @@ export const DataTransform: React.FC<DataTransformProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        boxShadow: "0 10px 26px rgba(27,31,36,0.07)",
+        boxShadow: "0 10px 26px rgba(23,55,46,0.07)",
         opacity: appear,
         translate: `0px ${(1 - appear) * 20}px`,
       }}

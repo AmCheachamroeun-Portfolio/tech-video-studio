@@ -2,7 +2,7 @@ import React from "react";
 import { useTheme } from "../../config/ThemeContext";
 import { hasKhmer } from "../../lib/text";
 
-export type Tone = "ink" | "soft" | "blue" | "teal" | "orange" | "error" | "surface";
+export type Tone = "ink" | "soft" | "blue" | "teal" | "orange" | "emerald" | "amber" | "error" | "surface";
 
 export type TxtProps = {
   children: React.ReactNode;
@@ -49,6 +49,9 @@ export const Txt: React.FC<TxtProps> = ({
     blue: theme.colors.blue,
     teal: theme.colors.teal,
     orange: theme.colors.orange,
+    // Text tones use the darker "ink" variants so small text keeps 4.5:1 contrast.
+    emerald: theme.colors.emeraldInk,
+    amber: theme.colors.amberInk,
     error: theme.colors.error,
     surface: theme.colors.surface,
   };

@@ -197,7 +197,7 @@ export const ConceptDefinition: React.FC<ConceptDefinitionProps> = ({
           border: `4px solid ${theme.colors.line}`,
           borderLeft: `18px solid ${a.solid}`,
           padding: "44px 48px",
-          boxShadow: "0 14px 36px rgba(27,31,36,0.07)",
+          boxShadow: "0 14px 36px rgba(23,55,46,0.07)",
           display: "flex",
           flexDirection: "column",
           gap: 22,

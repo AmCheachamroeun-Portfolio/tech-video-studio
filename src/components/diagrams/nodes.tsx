@@ -1,6 +1,7 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
 import { useTheme } from "../../config/ThemeContext";
+import { USER_LIST } from "../../lib/layout";
 import type { AccentName } from "../../types/theme";
 import { Txt } from "../typography/Txt";
 import { CodeHighlight, CodeHighlightProps } from "../typography/CodeHighlight";
@@ -87,7 +88,7 @@ export const StatusDot: React.FC<{ status: NodeStatus; accent: string }> = ({ st
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        boxShadow: "0 8px 20px rgba(27,31,36,0.14)",
+        boxShadow: "0 8px 20px rgba(23,55,46,0.14)",
       }}
     >
       {status === "loading" ? (
@@ -147,7 +148,7 @@ export const NodeCard: React.FC<
         borderRadius: 32,
         background: theme.colors.surface,
         border: `4px solid ${border}`,
-        boxShadow: highlighted ? `0 18px 44px rgba(27,31,36,0.10)` : "0 12px 32px rgba(27,31,36,0.06)",
+        boxShadow: highlighted ? `0 18px 44px rgba(23,55,46,0.10)` : "0 12px 32px rgba(23,55,46,0.06)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -228,7 +229,7 @@ export const ApiEndpoint: React.FC<ApiEndpointProps> = ({
         borderRadius: height / 2,
         background: theme.colors.surface,
         border: `4px solid ${border}`,
-        boxShadow: "0 12px 32px rgba(27,31,36,0.07)",
+        boxShadow: "0 12px 32px rgba(23,55,46,0.07)",
         display: "flex",
         alignItems: "center",
         gap: 22,
@@ -265,7 +266,11 @@ export type BrowserWindowProps = Omit<BaseNodeProps, "label" | "sublabel"> & {
   children?: React.ReactNode;
 };
 
-/** Browser chrome with a URL bar. Children render in the page area. */
+/**
+ * Browser chrome with a URL bar. Children render in the page area.
+ * There is no `overflow: hidden`: size the window with `browserHeightFor(rows)` (lib/layout) so
+ * the content always fits, and any mistake shows up instead of being cropped away.
+ */
 export const BrowserWindow: React.FC<BrowserWindowProps> = ({
   x,
   y,
@@ -280,6 +285,7 @@ export const BrowserWindow: React.FC<BrowserWindowProps> = ({
   const theme = useTheme();
   const a = useAccent(accent);
   const border = useBorderColor(status, a.solid);
+  const radius = 28;
   return (
     <div
       style={{
@@ -288,11 +294,11 @@ export const BrowserWindow: React.FC<BrowserWindowProps> = ({
         top: y - height / 2,
         width,
         height,
-        borderRadius: 32,
+        boxSizing: "border-box",
+        borderRadius: radius,
         background: theme.colors.surface,
-        border: `4px solid ${border}`,
-        boxShadow: "0 18px 44px rgba(27,31,36,0.09)",
-        overflow: "hidden",
+        border: `${USER_LIST.border}px solid ${border}`,
+        boxShadow: `0 18px 44px rgba(${theme.colors.shadow},0.09)`,
         display: "flex",
         flexDirection: "column",
         ...style,
@@ -300,16 +306,19 @@ export const BrowserWindow: React.FC<BrowserWindowProps> = ({
     >
       <div
         style={{
-          height: 76,
+          height: USER_LIST.chrome,
+          flexShrink: 0,
+          boxSizing: "border-box",
           background: theme.colors.backgroundAlt,
           borderBottom: `3px solid ${theme.colors.line}`,
+          borderRadius: `${radius - USER_LIST.border}px ${radius - USER_LIST.border}px 0 0`,
           display: "flex",
           alignItems: "center",
           gap: 12,
           padding: "0 26px",
         }}
       >
-        {[theme.colors.orange, theme.colors.line, theme.colors.line].map((c, i) => (
+        {[theme.colors.amber, theme.colors.line, theme.colors.line].map((c, i) => (
           <div key={i} style={{ width: 16, height: 16, borderRadius: 8, background: c }} />
         ))}
         <div
@@ -329,7 +338,7 @@ export const BrowserWindow: React.FC<BrowserWindowProps> = ({
           </Txt>
         </div>
       </div>
-      <div style={{ flex: 1, position: "relative", padding: 28 }}>{children}</div>
+      <div style={{ flex: 1, minHeight: 0, position: "relative", padding: USER_LIST.padding }}>{children}</div>
       <StatusDot status={status} accent={a.solid} />
     </div>
   );
@@ -384,7 +393,7 @@ export const Terminal: React.FC<TerminalProps> = ({
         height,
         borderRadius: 28,
         background: theme.colors.ink,
-        boxShadow: "0 18px 44px rgba(27,31,36,0.18)",
+        boxShadow: "0 18px 44px rgba(23,55,46,0.18)",
         overflow: "hidden",
         ...style,
       }}
@@ -440,7 +449,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         borderRadius: 28,
         background: theme.colors.surface,
         border: `4px solid ${theme.colors.line}`,
-        boxShadow: "0 18px 44px rgba(27,31,36,0.08)",
+        boxShadow: "0 18px 44px rgba(23,55,46,0.08)",
         overflow: "hidden",
         ...style,
       }}

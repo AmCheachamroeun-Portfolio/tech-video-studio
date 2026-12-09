@@ -42,8 +42,8 @@ const MissingScene: React.FC<{ type: string }> = ({ type }) => (
 
 export type TechVideoComponentProps = TechVideoProps & {
   registry: SceneRegistry;
-  /** Draw a dashed safe-area guide in Studio. */
-  showSafeArea?: boolean;
+  /** Optional layer drawn above scenes and below captions (e.g. a presenter). */
+  overlay?: React.ReactNode;
 };
 
 /**
@@ -55,6 +55,7 @@ export const TechVideo: React.FC<TechVideoComponentProps> = ({
   config,
   resolved: resolvedProp,
   registry,
+  overlay,
   showSafeArea = false,
 }) => {
   const resolved = useMemo(() => resolvedProp ?? resolveVideoSync(config), [resolvedProp, config]);
@@ -79,9 +80,17 @@ export const TechVideo: React.FC<TechVideoComponentProps> = ({
       <AbsoluteFill>
         <Background />
         <TransitionSeries>{items}</TransitionSeries>
+        {overlay}
         {config.showProgress ? <ProgressIndicator scenes={scenes} /> : null}
         {resolved.cues.length > 0 ? (
-          <SubtitleOverlay cues={resolved.cues} keywords={config.captions?.keywords} language={config.captions?.language} />
+          <SubtitleOverlay
+            cues={resolved.cues}
+            keywords={config.captions?.keywords}
+            language={config.captions?.language}
+            variant={config.captions?.variant}
+            wordHighlight={config.captions?.wordHighlight}
+            fontSize={config.captions?.fontSize}
+          />
         ) : null}
         <SafeAreaGuide enabled={showSafeArea} />
         <AudioStatusBadge resolved={resolved} />

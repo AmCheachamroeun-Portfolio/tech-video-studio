@@ -35,7 +35,7 @@ const Side: React.FC<{ side: ComparisonSide; delay: number; width: number }> = (
           alignItems: "center",
           justifyContent: "center",
           gap: 2,
-          boxShadow: "0 16px 36px rgba(27,31,36,0.14)",
+          boxShadow: "0 16px 36px rgba(23,55,46,0.14)",
         }}
       >
         <Txt size={64} weight={800} color="#FFFFFF" align="center">
@@ -67,7 +67,7 @@ const Cell: React.FC<{ text: string; accent: AccentName; width: number }> = ({ t
         alignItems: "center",
         justifyContent: "center",
         padding: "10px 18px",
-        boxShadow: "0 8px 22px rgba(27,31,36,0.05)",
+        boxShadow: "0 8px 22px rgba(23,55,46,0.05)",
       }}
     >
       <Txt size={42} weight={700} align="center" lineHeight={1.25}>

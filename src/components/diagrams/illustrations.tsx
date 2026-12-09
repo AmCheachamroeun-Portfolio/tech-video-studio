@@ -10,6 +10,8 @@ export const useAccent = (accent: AccentName) => {
     teal: { solid: colors.teal, tint: colors.tealTint },
     orange: { solid: colors.orange, tint: colors.orangeTint },
     ink: { solid: colors.ink, tint: colors.inkTint },
+    emerald: { solid: colors.emerald, tint: colors.emeraldTint },
+    amber: { solid: colors.amber, tint: colors.amberTint },
   } as const;
   return map[accent];
 };
