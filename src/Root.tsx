@@ -6,6 +6,8 @@ import { TechStudioDemo } from "./compositions/demo/TechStudioDemo";
 import { defaultPresenterKind } from "./config/presenters";
 import { demoV2Config } from "./compositions/demoV2/config";
 import { TechStudioDemoV2 } from "./compositions/demoV2/TechStudioDemoV2";
+import { demoV3Config } from "./compositions/demoV3/config";
+import { TechStudioDemoV3 } from "./compositions/demoV3/TechStudioDemoV3";
 import { calculateTechVideoMetadata } from "./lib/metadata";
 import { fixtureConfig } from "./compositions/narrationFixture/config";
 import { NarrationFixture } from "./compositions/narrationFixture/NarrationFixture";
@@ -51,6 +53,17 @@ export const RemotionRoot: React.FC = () => {
           fps={30}
           durationInFrames={1320}
           defaultProps={{ config: demoV2Config, showSafeArea: false, presenter: defaultPresenterKind }}
+          calculateMetadata={calculateTechVideoMetadata}
+        />
+        {/* Narrated. Length comes from the private narration package (docs: README, "Demo V3"). */}
+        <Composition
+          id="TechStudioDemoV3"
+          component={TechStudioDemoV3}
+          width={1080}
+          height={1920}
+          fps={30}
+          durationInFrames={600}
+          defaultProps={{ config: demoV3Config, showSafeArea: false, presenter: defaultPresenterKind }}
           calculateMetadata={calculateTechVideoMetadata}
         />
       </Folder>

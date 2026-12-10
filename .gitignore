@@ -27,3 +27,7 @@ public/presenters/source/
 # Generated synthetic narration fixture (npm run narration:fixture). Deterministic, so never committed.
 fixtures/narration-package/
 public/videos/fixture-narration/
+/narration/
+
+# Private narration imported from the voice studio (personal cloned voice: audio, timing, captions).
+/public/private/

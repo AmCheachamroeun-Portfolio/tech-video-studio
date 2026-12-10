@@ -1,10 +1,34 @@
 # PROGRESS — Tech Video Studio (handover for any AI agent)
 
-_Last updated: 2026-12-10 (Phase 5 narration contract implemented; MP4 render still blocked). Update after every milestone._
+_Last updated: 2026-12-10 (Phase 8 Demo V3 built and checked in Studio; MP4 render still blocked). Update after every milestone._
 
 Read `AGENTS.md` first (rules), then this file (state).
 
-## Latest milestone: Phase 5 — shared narration contract and narration-driven architecture (2026-12-10)
+## Latest milestone: Phase 8 — Demo V3, narration-driven (2026-12-10)
+Plan: protect private files → import the real package → build `TechStudioDemoV3` on the V2 look → verify in Studio → render and probe → tests and docs. Everything is done **except the render step**.
+
+**Done**
+- Privacy: `/narration/` (already present) and `/public/private/` ignored; `git check-ignore` confirmed the ZIP, the five imported files, `out/` and the presenter folders. Nothing private is tracked or in history. Nothing committed.
+- Imported `narration/tech-studio-demo-v3-2.zip` into `public/private/tech-studio-demo-v3/`: 11 entries, 6 macOS metadata ignored, 5 segments (p001–p005), 4 pauses, audio 22096 ms (declared = measured; 48 kHz mono 24-bit PCM), SHA-256 verified, no warnings. SRT, VTT and script agree with `timing.json`; text is NFC. Peak -12.5 dBFS, about -31.9 LUFS (quiet; left unchanged).
+- Segments (ms): p001 0–3580 · p002 4180–7878 · p003 8478–13095 · p004 13695–17016 · p005 17616–22096. Scene start frames 0, 125, 254, 411, 528; total 699 frames (23.3 s, 1.2 s end hold).
+- Importer fixes: `__MACOSX` blocked shared-folder detection; `metadata.sha256` was never checked; ZIPs with a top folder could not be written. Resolver fix: a missing narration package now reports "awaiting audio", not "silent".
+- New: `compositions/demoV3/`, `lib/beats.ts`, `lib/narration/sceneMapping.ts`, `components/diagrams/api.tsx`, `components/layouts/SceneHeadline.tsx`, `scripts/v3test.ts`; scripts `render:demo:v3`, `probe:demo:v3`, `test:v3`; the probe now checks audio and video length.
+
+**Verified (actually run)**
+- `tsc --noEmit` clean; `eslint src` clean; 26 logic + 94 narration + 15 V3 tests passed; `verify:assets` OK. Run in the agent's Linux VM on a copy of the sources with Linux `node_modules` (`npm ci --ignore-scripts`), not through the Mac's own esbuild.
+- Studio: V3 registers (699 frames, five scenes), scrubbing works, frames inspected in all five scenes at 1080×1920 coordinates and phone size (about 355 px wide): no clipping, all three records visible, text inside the safe area, six-pose pack loads. Audio is served and decodes to 22.096 s; muted playback of about 6 s ran without console errors (preview about 10 FPS in the agent's browser pane). V1 and V2 still open.
+
+**Not verified**
+- No MP4, so no ffprobe of a video, no extracted review frames, no audio/video sync check on a file.
+- Nobody has listened to the video in sync; Khmer rendering and wording need the owner's eye and ear.
+
+**Render blocker findings (this session)**
+- `RenderSmoke` fails with default settings and with `swangle`: "Target closed". `out/` does not exist.
+- macOS crash reports: the `chrome-headless-shell` child processes abort in `base::i18n::InitializeICU()`, then the main process aborts for "unusable GPU process". `icudtl.dat` is present (10,824,576 bytes).
+- Likely, **not confirmed**: macOS privacy protection for `~/Documents` (this project is there) blocks the helper processes from reading the browser folder. Reported for the same symptom in github.com/opus-pro/reelmakeeasy/pull/18.
+- Untried options: (a) on the Mac, with Google Chrome installed: `npm run render:demo:v3 -- --browser-executable="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --chrome-mode=chrome-for-testing`; (b) run `npm run render:demo:v3` from the macOS Terminal app rather than an editor terminal; (c) keep a copy of Remotion's browser outside `Documents` and link to it, or move the project out of `Documents` (needs the owner's approval for an agent to do it).
+
+## Previous milestone: Phase 5 — shared narration contract and narration-driven architecture (2026-12-10)
 Specs: `docs/NARRATION_FORMAT.md` (canonical), `schemas/narration.schema.json`, `docs/VOICE_STUDIO_INTEGRATION.md` (self-contained handoff for the voice project), `examples/narration/`. Rules for agents: AGENTS.md §11.
 
 **Built (all new code reuses the existing resolve/metadata pipeline; nothing duplicated):**
@@ -27,7 +51,7 @@ Specs: `docs/NARRATION_FORMAT.md` (canonical), `schemas/narration.schema.json`, 
 - Open: render on the Mac (`npm run render:doctor`, `npm run render:demo:v2`, `npm run probe:demo:v2`), review presenter size/pacing in the real MP4, native-speaker Khmer review.
 
 ## Earlier milestone
-Foundation Refinement V2 and Multi-Agent Compatibility. All code and docs are written. **The only open item is rendering the MP4 on the user's Mac.**
+Foundation Refinement V2 and Multi-Agent Compatibility. All code and docs are written.
 
 ## Status
 | Area | Status |
@@ -39,16 +63,19 @@ Foundation Refinement V2 and Multi-Agent Compatibility. All code and docs are wr
 | Presenter system (10 pose names, image assets, SVG placeholder) | DONE |
 | Personal reaction pack cut-out (6 poses) and integration as default | DONE, checked in Studio only |
 | `TechStudioDemoV2` (6 scenes, 44 s = 1320 frames, silent) | DONE, previewed in Studio only |
-| Regression tests (26 logic + 94 narration tests) | DONE, all passed (run in the Linux VM; see milestone for how) |
+| Regression tests (26 logic + 94 narration + 15 V3 tests) | DONE, all passed (run in the Linux VM; see milestone for how) |
 | Narration contract, importer, ZIP safety, dynamic duration, sync hooks, fixture | DONE, verified by tests and Studio; no MP4 |
 | AGENTS.md / CLAUDE.md / GEMINI.md / `.gemini/settings.json` / docs/AGENTS_SETUP.md | DONE (mechanisms checked in docs, not by launching each agent) |
 | README, docs/COMPONENTS.md, docs/PRESENTER.md | DONE |
 | `render:doctor` diagnostic script | DONE, not yet run on the Mac |
+| `TechStudioDemoV3` (real narration, 699 frames) | DONE, checked in Studio; no MP4 |
+| **MP4 render of Demo V3 and ffprobe verification** | **NOT DONE — same blocker** |
 | **MP4 render of Demo V2 and ffprobe verification** | **NOT DONE — headless Chrome "Target closed" on the user's Mac** |
 | Frame-by-frame check of transitions and rendered Khmer | NOT DONE (needs a render) |
 | Native-speaker review of the Khmer sample captions | NOT DONE |
 
 ## Render blocker (unresolved)
+Newer findings are in the Phase 8 milestone above.
 "ProtocolError: Runtime.callFunctionOn: Target closed" happens even for the trivial `RenderSmoke` composition. The cached headless shell is a valid arm64 Mach-O. `--concurrency=1` and `--gl=angle` did not help. The agent VM cannot run the Mac's Chrome, so the cause is unknown.
 On the Mac run: `npm run render:doctor` (then `-- --reinstall-browser` if suggested), then `npm run render:demo:v2`, then `npm run probe:demo:v2`. Do not disable security protections to bypass it. Record the doctor output here.
 
@@ -76,8 +103,7 @@ Approved: palette tokens, Inter/Kantumruy Pro/mono, pacing ranges, caption rules
 No database/auth/backend/cloud/paid APIs/other TTS/Edge TTS; do not touch the voice-cloning project; no auto commit/push/deploy; no CSR vs SSR video yet; never claim a render without the verified MP4.
 
 ## Next actions
-1. User on the Mac: `npm install`, `npm run render:doctor`, `npm run test`, `npm run narration:fixture`, `npm run render:demo:v2`, `npm run probe:demo:v2`, then `npm run render -- NarrationFixture out/narration-fixture.mp4` and `npm run probe -- out/narration-fixture.mp4 --size 1080x1920 --fps 30 --seconds 23.3`.
-2. Review Demo V2 (pacing, presenter, captions); get Khmer wording reviewed.
-3. Optional: add real `pointLeft`, `pointUp`, `happy`, `confused` photos (docs/PRESENTER.md). A real up-left photo would replace the mirrored pose.
-4. Build the exporter in the voice project from `docs/VOICE_STUDIO_INTEGRATION.md` (do not modify it from here).
-5. Only then plan the CSR vs SSR video.
+1. Get one render working on the Mac (options in the Phase 8 render findings), starting with `npm run render:demo:v3`.
+2. `npm run probe:demo:v3`, then extract review frames into `out/review/` (hook, request, processing, database rows, response, browser data, conclusion) and inspect them.
+3. Owner: watch with sound; check Khmer captions, pacing, presenter; decide whether to raise the narration volume.
+4. Only then plan the CSR vs SSR video (not started).

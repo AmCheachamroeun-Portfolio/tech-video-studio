@@ -22,14 +22,16 @@ src/components/     animation/ diagrams/ typography/ layouts/ captions/ audio/ p
 src/compositions/   <id>/ config.ts · scenes.tsx · <Component>.tsx   (one folder per video)
 public/fonts        Inter, Kantumruy Pro (Latin+Khmer), JetBrains Mono (OFL)
 public/videos/<id>  narration, subtitles, scene manifest (git-ignored audio)
+public/private/<id> imported personal / cloned-voice narration (whole folder git-ignored)
+narration/          the owner's exported narration ZIPs (git-ignored)
 public/presenters   optional personal presenter images
-scripts/            verify-assets, probe-video, new-video, render-doctor, selftest, narrationtest, narration-import, narration-fixture (+ lib/: zip, packageIO, fixture, subtitles)
+scripts/            verify-assets, probe-video, new-video, render-doctor, selftest, narrationtest, v3test, narration-import, narration-fixture (+ lib/: zip, packageIO, fixture, subtitles)
 schemas/            narration.schema.json
 examples/narration/ example-narration.json, example-captions.srt/.vtt
 docs/               NARRATION.md, NARRATION_FORMAT.md, VOICE_STUDIO_INTEGRATION.md, COMPONENTS.md, PRESENTER.md, AGENTS_SETUP.md
 ```
 
-A video = a typed `VideoConfig` + a scene registry (`type` string → React component) bound to the generic `TechVideo` engine. Duration, size and fps come from `calculateTechVideoMetadata` (reads the audio when present). Compositions are registered in `src/Root.tsx`. Existing compositions: `TechStudioDemo` (V1, kept for comparison, uses the `light` theme and the dark caption pill), `TechStudioDemoV2` (Mint & Emerald, "How an API Works", 44 s, silent), `NarrationFixture` (SYNTHETIC test video for the narration pipeline: test tones, labelled on screen; not Demo V3), `RenderSmoke` (diagnostics).
+A video = a typed `VideoConfig` + a scene registry (`type` string → React component) bound to the generic `TechVideo` engine. Duration, size and fps come from `calculateTechVideoMetadata` (reads the audio when present). Compositions are registered in `src/Root.tsx`. Existing compositions: `TechStudioDemo` (V1, kept for comparison, uses the `light` theme and the dark caption pill), `TechStudioDemoV2` (Mint & Emerald, "How an API Works", 44 s, silent), `NarrationFixture` (SYNTHETIC test video for the narration pipeline: test tones, labelled on screen), `TechStudioDemoV3` (narrated "How an API Works"; real recording, length and captions from the imported package), `RenderSmoke` (diagnostics).
 
 ## 3. Coding conventions [APPROVED]
 
@@ -98,20 +100,23 @@ The voice project (separate, never modified here) exports a **package**; this re
 - **Time:** all ms↔frame maths lives in `src/lib/frames.ts` (boundaries from absolute ms, round half up; durations round up; no drift). Do not write another converter.
 - **Duration:** `calculateMetadata` → `resolveVideo` → `computeNarrationDuration`: intro + audio (or last segment/pause) + tail, or the latest narration-bound animation, + outro. No minimum or maximum. Narration is never sped up or cut; a smaller forced `durationInFrames` is ignored with a warning.
 - **Sync:** scenes start at the first segment of their `sceneId`; captions come from segments (phrase level, word highlight only with real words); scene components use `useNarrationEvent / useNarrationSegment / useGlobalFrame` (`src/components/narration/`); presenter reactions use `buildPresenterPlan` (`src/components/presenter/narrationPlan.ts`), which skips and reports repeats and rapid changes. Choreography stays in the video.
+- **Private narration:** import with `--out public/private`; never put a personal or cloned voice in `public/videos` fixtures, tests or Git, and never upload it. Audio checksum (`metadata.sha256`) is verified; macOS metadata entries are ignored after the safety checks.
+- **Packages without `sceneId`:** set `startsAtSegment` on each storyboard scene (ids only, never times).
+- **Demo V3 pattern (reuse for new narrated videos):** `compositions/demoV3/` = `config.ts` (storyboard) · `geometry.ts` (positions as data) · `choreography.ts` (frames from beats, `src/lib/beats.ts`) · `stage.tsx` (one persistent diagram that transforms between scenes) · composition. Within-phrase cues are approximate fractions; only segment boundaries are measured.
 - **Safety:** ZIPs are read by `scripts/lib/zip.ts` (`zlib` only, no dependency): traversal, absolute/backslash paths, symlinks, encryption, ZIP64, size and entry limits, CRC and name mismatches are rejected before anything is written.
 - **Fixture:** `npm run narration:fixture` creates the deterministic SYNTHETIC package in `public/videos/fixture-narration` (git-ignored); composition `NarrationFixture`. Never use it as production narration.
 
 ## 12. Rendering and verification [APPROVED]
 
-`npm run render:demo:v2` → `out/tech-studio-demo-v2.mp4` (H.264, CRF 16). Then `npm run probe:demo:v2` (ffprobe: 1080×1920, 30 fps, 44 s). **Never claim a render succeeded unless the MP4 exists and ffprobe verified it.** If rendering fails, run `npm run render:doctor` and record the result in `PROGRESS.md`. Never disable browser security to get around errors. Inspect frames from every scene and transitions.
+Demo V3: `npm run render:demo:v3` → `out/tech-studio-demo-v3.mp4` (H.264 + AAC), then `npm run probe:demo:v3`. Demo V2: `npm run render:demo:v2` → `out/tech-studio-demo-v2.mp4` (H.264, CRF 16). Then `npm run probe:demo:v2` (ffprobe: 1080×1920, 30 fps, 44 s). **Never claim a render succeeded unless the MP4 exists and ffprobe verified it.** If rendering fails, run `npm run render:doctor` and record the result in `PROGRESS.md`. Never disable browser security to get around errors. Inspect frames from every scene and transitions.
 
 ## 13. Testing [APPROVED]
 
-Run and report honestly: `npm run lint` (eslint + tsc), `npm run test:logic` (layout, presenter, timing), `npm run test:narration` (contract, importer, ZIP safety, frames, sync, durations), `npm run verify:assets`; `npm run test` runs both test suites and `npm run check` runs everything. Tests use real files, real ZIP bytes and real audio (MP3 needs `ffmpeg`; it is reported SKIPPED, not passed, when missing). Do not report a check as passed unless it actually ran. In a Linux sandbox where the Mac `esbuild` binary cannot run, compile the self-test with `tsc` (see `PROGRESS.md`) and say so.
+Run and report honestly: `npm run lint` (eslint + tsc), `npm run test:logic` (layout, presenter, timing), `npm run test:narration` (contract, importer, ZIP safety, frames, sync, durations), `npm run verify:assets`; `npm run test:v3` (narrated demo, made-up data only); `npm run test` runs all three suites and `npm run check` runs everything. Tests use real files, real ZIP bytes and real audio (MP3 needs `ffmpeg`; it is reported SKIPPED, not passed, when missing). Do not report a check as passed unless it actually ran. In a Linux sandbox where the Mac `esbuild` binary cannot run, compile the self-test with `tsc` (see `PROGRESS.md`) and say so.
 
 ## 14. Assets [APPROVED]
 
-Fonts in `public/fonts` (OFL licences kept). Per-video files in `public/videos/<id>/`. Narration recordings, music, SFX, `out/`, the personal presenter pack (`public/presenters/personal/`) and the original reaction sheet (`public/presenters/source/`) are git-ignored. Never commit personal recordings or photos.
+Fonts in `public/fonts` (OFL licences kept). Per-video files in `public/videos/<id>/`; personal narration in `public/private/<id>/` and the ZIPs in `narration/` (both git-ignored). Narration recordings, music, SFX, `out/`, the personal presenter pack (`public/presenters/personal/`) and the original reaction sheet (`public/presenters/source/`) are git-ignored. Never commit personal recordings or photos.
 
 ## 15. Creating a future video
 
@@ -123,6 +128,6 @@ Fonts in `public/fonts` (OFL licences kept). Per-video files in `public/videos/<
 - Sample Khmer captions in Demo V2 are examples and need native-speaker review.
 - The Studio may show "Can't save default props"; edit `config.ts` directly.
 - Narration limits: word timing is only as good as the exporter's alignment (Khmer needs a Khmer-aware aligner); a scene transition takes 0.6 s from the first segment of the scene; one ZIP package per import; ZIP64/encrypted archives refused.
-- Render blocker: headless Chrome crashed with "Target closed" on the owner's Mac (see `PROGRESS.md`).
+- Render blocker: headless Chrome crashes with "Target closed" on the owner's Mac; no MP4 of any composition exists yet (findings and options in `PROGRESS.md`). Do not copy or relink the browser, or otherwise change where it lives, without the owner's explicit approval.
 - Only use the owner's own materials: no copying other creators' branding.
 - The personal presenter pack is local-only: a fresh clone falls back to the anime placeholder until the pack is set up (docs/PRESENTER.md).

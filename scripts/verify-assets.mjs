@@ -155,7 +155,7 @@ if (!existsSync(presentersDir)) {
 
 console.log("Git ignore");
 const ignore = existsSync(join(root, ".gitignore")) ? readFileSync(join(root, ".gitignore"), "utf8") : "";
-for (const needle of ["out", "public/videos/**/*.wav", "public/videos/**/*.mp3", "public/presenters/personal/", "public/presenters/source/"]) {
+for (const needle of ["out", "/narration/", "/public/private/", "public/videos/**/*.wav", "public/videos/**/*.mp3", "public/presenters/personal/", "public/presenters/source/"]) {
   if (ignore.split("\n").some((l) => l.trim() === needle)) ok(`.gitignore has ${needle}`);
   else errors.push(`.gitignore is missing "${needle}"`);
 }

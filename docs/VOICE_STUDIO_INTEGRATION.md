@@ -216,7 +216,7 @@ Run in the Tech Video Studio repository (Node 20.19+, as `package.json` requires
 npm run narration:import -- path/to/csr-vs-ssr --dry-run
 ```
 
-`--dry-run` validates and prints what would be copied, writing nothing. Exit code 0 means the package is accepted; 1 lists every problem with a stable code and a path (`segments[3].startMs [segment-overlap] …`). Without `--dry-run` the package is copied to `public/videos/<projectId>/` (add `--force` to replace). The ready-made synthetic test package: `npm run narration:fixture` (clearly labelled test tones, not speech).
+`--dry-run` validates and prints what would be copied, writing nothing. Exit code 0 means the package is accepted; 1 lists every problem with a stable code and a path (`segments[3].startMs [segment-overlap] …`). Without `--dry-run` the package is copied to `public/videos/<projectId>/` (add `--force` to replace; add `--out public/private` for a personal or cloned voice, which is git-ignored). A ZIP made on macOS is fine: `__MACOSX`, `.DS_Store` and `._*` entries are ignored. If `audio.metadata.sha256` is present it must match the audio file. A package without `sceneId` also works: the video storyboard maps segment ids to scenes. The ready-made synthetic test package: `npm run narration:fixture` (clearly labelled test tones, not speech).
 
 ### Compatibility checklist for the exporter
 

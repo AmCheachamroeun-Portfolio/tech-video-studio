@@ -1,6 +1,6 @@
 # Narration, timing and subtitles
 
-> **Two ways to bring narration in.** The **narration package** (`narration.package`, one `timing.json` contract: scene sync, captions, presenter, dynamic length) is described in [NARRATION_FORMAT.md](NARRATION_FORMAT.md) and, for the exporter side, [VOICE_STUDIO_INTEGRATION.md](VOICE_STUDIO_INTEGRATION.md). This page documents the older file-by-file setup (`narration.file`, `scenes.json`, subtitle files), which keeps working unchanged. `npm run narration:import` converts legacy files into a package.
+> **Two ways to bring narration in.** The **narration package** (`narration.package`, one `timing.json` contract: scene sync, captions, presenter, dynamic length) is described in [NARRATION_FORMAT.md](NARRATION_FORMAT.md) and, for the exporter side, [VOICE_STUDIO_INTEGRATION.md](VOICE_STUDIO_INTEGRATION.md). This page documents the older file-by-file setup (`narration.file`, `scenes.json`, subtitle files), which keeps working unchanged. `npm run narration:import` converts legacy files into a package. For a personal or cloned voice, import with `--out public/private` (git-ignored).
 
 ## Folder
 

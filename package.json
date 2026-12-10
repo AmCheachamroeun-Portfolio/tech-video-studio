@@ -32,6 +32,8 @@
     "studio": "remotion studio",
     "compositions": "remotion compositions src/index.ts",
     "render:demo": "remotion render src/index.ts TechStudioDemo out/tech-studio-demo.mp4 --codec=h264 --audio-codec=aac",
+    "render:demo:v3": "remotion render src/index.ts TechStudioDemoV3 out/tech-studio-demo-v3.mp4 --codec=h264 --audio-codec=aac --crf=16",
+    "probe:demo:v3": "node scripts/probe-video.mjs out/tech-studio-demo-v3.mp4 --size 1080x1920 --fps 30 --audio required",
     "render:demo:v2": "remotion render src/index.ts TechStudioDemoV2 out/tech-studio-demo-v2.mp4 --codec=h264 --audio-codec=aac --crf=16",
     "probe:demo:v2": "node scripts/probe-video.mjs out/tech-studio-demo-v2.mp4 --size 1080x1920 --fps 30 --seconds 44",
     "render": "remotion render src/index.ts",
@@ -49,7 +51,8 @@
     "narration:fixture:generate": "esbuild scripts/narration-fixture.ts --bundle --platform=node --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=node_modules/.cache/narration-fixture.mjs --log-level=warning && node node_modules/.cache/narration-fixture.mjs",
     "narration:fixture": "npm run narration:fixture:generate && npm run narration:import -- fixtures/narration-package --id fixture-narration --force",
     "test:narration": "esbuild scripts/narrationtest.ts --bundle --platform=node --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=node_modules/.cache/narrationtest.mjs --log-level=warning && node node_modules/.cache/narrationtest.mjs",
-    "test": "npm run test:logic && npm run test:narration",
+    "test:v3": "esbuild scripts/v3test.ts --bundle --platform=node --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=node_modules/.cache/v3test.mjs --log-level=warning && node node_modules/.cache/v3test.mjs",
+    "test": "npm run test:logic && npm run test:narration && npm run test:v3",
     "render:doctor": "node scripts/render-doctor.mjs",
     "presenter:cutout": "python3 scripts/presenter-cutout.py --preview"
   },

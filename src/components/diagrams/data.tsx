@@ -213,14 +213,17 @@ export type JsonCardProps = {
   lineGap?: number;
   title?: string;
   accent?: AccentName;
+  /** Code size in px (default 24) and the height of one line (default 40). */
+  fontSize?: number;
+  lineHeight?: number;
 };
 
 export const JSON_LINE_HEIGHT = 40;
 export const JSON_PADDING = 22;
 export const JSON_TITLE_HEIGHT = 52;
 
-export const jsonCardHeight = (lines: number, titled = true): number =>
-  (titled ? JSON_TITLE_HEIGHT : JSON_PADDING) + lines * JSON_LINE_HEIGHT + JSON_PADDING;
+export const jsonCardHeight = (lines: number, titled = true, lineHeight = JSON_LINE_HEIGHT): number =>
+  (titled ? JSON_TITLE_HEIGHT : JSON_PADDING) + lines * lineHeight + JSON_PADDING;
 
 const tokenColor = (token: string, theme: ReturnType<typeof useTheme>): string => {
   if (/^"[^"]*"$/.test(token)) {
@@ -251,13 +254,13 @@ const JsonLine: React.FC<{ text: string }> = ({ text }) => {
 };
 
 /** A JSON document drawn as code, revealed line by line. */
-export const JsonCard: React.FC<JsonCardProps> = ({ x, y, width = 420, lines, start, lineGap = 4, title, accent = "emerald" }) => {
+export const JsonCard: React.FC<JsonCardProps> = ({ x, y, width = 420, lines, start, lineGap = 4, title, accent = "emerald", fontSize = 24, lineHeight = JSON_LINE_HEIGHT }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const theme = useTheme();
   const a = useAccent(accent);
   const enter = settle(frame, fps, start, 20);
-  const height = jsonCardHeight(lines.length, Boolean(title));
+  const height = jsonCardHeight(lines.length, Boolean(title), lineHeight);
   return (
     <div
       style={{
@@ -291,11 +294,11 @@ export const JsonCard: React.FC<JsonCardProps> = ({ x, y, width = 420, lines, st
           <div
             key={i}
             style={{
-              height: JSON_LINE_HEIGHT,
+              height: lineHeight,
               display: "flex",
               alignItems: "center",
               fontFamily: theme.fonts.mono,
-              fontSize: 24,
+              fontSize,
               opacity: p,
               translate: `${(1 - p) * -10}px 0px`,
             }}

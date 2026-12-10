@@ -20,7 +20,11 @@ export type PackageImportOptions = {
   measureAudioMs?: (path: string, bytes: Uint8Array) => Promise<number | null>;
   /** Per-file size limit. Default 2 GiB. */
   maxFileBytes?: number;
+  /** Hex SHA-256 of a file. When given, `audio.metadata.sha256` is verified against the audio file. */
+  sha256?: (bytes: Uint8Array) => string;
 };
+
+export type ChecksumStatus = "verified" | "not-provided" | "not-checked";
 
 export type PackageReport = {
   ok: boolean;
@@ -30,6 +34,17 @@ export type PackageReport = {
   files: string[];
   audioFile: string | null;
   measuredAudioMs: number | null;
+  /** Finder metadata (__MACOSX, .DS_Store, ._*) that was left out. It never reaches the destination. */
+  ignoredMetadata: string[];
+  /** Audio checksum result. A mismatch is an error, so it never appears on an accepted package. */
+  checksum: ChecksumStatus;
+};
+
+/** Archive metadata that macOS adds and that is never part of a narration package. */
+export const isMacMetadata = (name: string): boolean => {
+  const parts = name.split("/");
+  const base = parts[parts.length - 1];
+  return parts.includes("__MACOSX") || base === ".DS_Store" || base.startsWith("._");
 };
 
 /** Files that may sit in the package root. Anything else is reported and left out of the copy. */
@@ -94,21 +109,46 @@ export const compareSubtitles = (segments: NarrationSegment[], cues: CaptionCue[
  * Required: an audio file and a timing source. timing.json is the canonical timing source; when
  * it is absent, captions.srt or captions.vtt provide phrase-level timing and nothing else.
  */
+export const packageContents = (input: PackageFiles): PackageFiles =>
+  stripSharedRoot(new Map([...input].filter(([name]) => !isMacMetadata(name))));
+
 export const importNarrationPackage = async (input: PackageFiles, options: PackageImportOptions = {}): Promise<PackageReport> => {
   const issues: NarrationIssue[] = [];
   const err = (code: string, path: string, message: string) => issues.push({ severity: "error", code, path, message });
   const warn = (code: string, path: string, message: string) => issues.push({ severity: "warning", code, path, message });
-  const fail = (): PackageReport => ({ ok: false, narration: null, issues, files: [], audioFile: null, measuredAudioMs: null });
+  const ignoredMetadata = [...input.keys()].filter(isMacMetadata).sort();
+  let checksum: ChecksumStatus = "not-provided";
+  const rejected = (audio: string | null, measured: number | null): PackageReport => ({
+    ok: false,
+    narration: null,
+    issues,
+    files: [],
+    audioFile: audio,
+    measuredAudioMs: measured,
+    ignoredMetadata,
+    checksum,
+  });
+  const fail = (): PackageReport => rejected(null, null);
   const maxBytes = options.maxFileBytes ?? 2 * 1024 ** 3;
 
-  const files = stripSharedRoot(input);
-  for (const [name, bytes] of files) {
+  // Safety checks cover every entry, metadata included: filtering must never hide a hostile path.
+  for (const [name, bytes] of input) {
     const reason = unsafePathReason(name);
     if (reason) {
       err("invalid-file-reference", name, `The package path ${reason}.`);
     }
     if (bytes.length > maxBytes) {
       err("file-too-large", name, `${bytes.length} bytes exceeds the limit of ${maxBytes}.`);
+    }
+  }
+  if (hasErrors(issues)) {
+    return fail();
+  }
+  const files = packageContents(input);
+  for (const name of files.keys()) {
+    const reason = unsafePathReason(name);
+    if (reason) {
+      err("invalid-file-reference", name, `The package path ${reason}.`);
     }
   }
   if (hasErrors(issues)) {
@@ -224,8 +264,19 @@ export const importNarrationPackage = async (input: PackageFiles, options: Packa
       }
     }
   }
+  // --- audio checksum (only when the package declares one)
+  const declaredHash = narration?.audio.metadata?.sha256;
+  if (declaredHash && audioFile !== null) {
+    if (!options.sha256) {
+      checksum = "not-checked";
+    } else if (options.sha256(files.get(audioFile) as Uint8Array).toLowerCase() === declaredHash.toLowerCase()) {
+      checksum = "verified";
+    } else {
+      err("audio-checksum-mismatch", "audio.metadata.sha256", `${audioFile} does not match the SHA-256 in timing.json: the audio was changed or damaged after export.`);
+    }
+  }
   if (!narration || hasErrors(issues)) {
-    return { ok: false, narration: null, issues, files: [], audioFile, measuredAudioMs };
+    return rejected(audioFile, measuredAudioMs);
   }
 
   // --- subtitle consistency (JSON is canonical when present)
@@ -262,7 +313,7 @@ export const importNarrationPackage = async (input: PackageFiles, options: Packa
     }
   }
   if (hasErrors(issues)) {
-    return { ok: false, narration: null, issues, files: [], audioFile, measuredAudioMs };
+    return rejected(audioFile, measuredAudioMs);
   }
 
   const keep = new Set<string>([...referenced]);
@@ -275,5 +326,5 @@ export const importNarrationPackage = async (input: PackageFiles, options: Packa
     }
   }
   narration.warnings = issues.filter((i) => i.severity === "warning");
-  return { ok: true, narration, issues, files: [...keep].sort(), audioFile, measuredAudioMs };
+  return { ok: true, narration, issues, files: [...keep].sort(), audioFile, measuredAudioMs, ignoredMetadata, checksum };
 };

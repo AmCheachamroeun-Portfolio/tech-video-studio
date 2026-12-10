@@ -50,6 +50,11 @@ export type SceneDefinition = {
   name: string;
   /** Key looked up in the composition's scene registry. */
   type: string;
+  /**
+   * Narration segment id at which this scene starts (package mode), for narration without scene ids.
+   * Ids only: the timestamps always come from the imported package.
+   */
+  startsAtSegment?: string;
   /** Planning duration, used when no timing or audio is available (counts as estimated). */
   durationSec?: number;
   /** Timing taken from narration metadata. */

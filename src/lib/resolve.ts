@@ -16,6 +16,7 @@ import {
 import { msToFramesCeil } from "./frames";
 import { computeNarrationDuration, latestBindingEndMs } from "./narration/duration";
 import { detectTimingFormat, narrationToCues, normalizeContract } from "./narration/normalize";
+import { assignScenesBySegment } from "./narration/sceneMapping";
 import { buildTimeline } from "./narration/timeline";
 import { NarrationValidationError, type NarrationIssue, type NormalizedNarration } from "./narration/types";
 import { checkAgainstMeasuredAudio, hasErrors, validateNarrationDocument } from "./narration/validate";
@@ -78,8 +79,9 @@ export const buildResolvedVideo = (config: VideoConfig, input: ResolveInputs): R
   // Package mode: the narration contract drives scene timing, captions and the duration.
   const pkg = input.narration ?? null;
   const introMs = pkg ? Math.round((config.narration?.introSec ?? 0) * 1000) : 0;
-  const timeline = pkg
-    ? buildTimeline(pkg.document, { fps, introMs, audioSrc: pkg.audioSrc, audioAvailable: pkg.measuredAudioMs !== null, measuredAudioMs: pkg.measuredAudioMs })
+  const narrationDoc = pkg ? assignScenesBySegment(pkg.document, config.scenes) : null;
+  const timeline = pkg && narrationDoc
+    ? buildTimeline(narrationDoc, { fps, introMs, audioSrc: pkg.audioSrc, audioAvailable: pkg.measuredAudioMs !== null, measuredAudioMs: pkg.measuredAudioMs })
     : undefined;
   const manifest: SceneManifest | null = timeline
     ? timeline.scenes.length > 0
@@ -185,8 +187,9 @@ export const buildResolvedVideo = (config: VideoConfig, input: ResolveInputs): R
 
   const sceneAudioMissing = config.scenes.some((s) => s.audioFile && input.sceneAudio[s.id] == null);
   let audioStatus: AudioStatus = "silent";
-  if (config.narration?.file || pkg || config.scenes.some((s) => s.audioFile)) {
-    audioStatus = input.narrationMissing || sceneAudioMissing || (pkg !== null && pkg.measuredAudioMs === null) ? "awaiting" : "actual";
+  if (config.narration?.file || config.narration?.package || pkg || config.scenes.some((s) => s.audioFile)) {
+    const packageMissing = Boolean(config.narration?.package) && (pkg === null || pkg.measuredAudioMs === null);
+    audioStatus = input.narrationMissing || sceneAudioMissing || packageMissing || (pkg !== null && pkg.measuredAudioMs === null) ? "awaiting" : "actual";
   }
 
   const explicitCaptions = (config.captions?.cues?.length ?? 0) > 0 || Boolean(config.captions?.file);

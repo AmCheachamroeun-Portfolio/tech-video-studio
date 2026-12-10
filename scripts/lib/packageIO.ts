@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { wavDurationMs } from "../../src/lib/narration/audioProbe";
@@ -54,6 +55,8 @@ export const readPackageSource = (path: string, limits: ZipLimits = DEFAULT_ZIP_
   }
   throw new ZipError("unsupported-source", "The source must be a package folder or a .zip file.");
 };
+
+export const sha256Hex = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
 /** WAV from its header (exact); MP3 and anything else through mediabunny. */
 export const measureAudioMsNode = async (name: string, bytes: Uint8Array): Promise<number | null> => {

@@ -64,7 +64,8 @@ Unknown fields anywhere are ignored (forward compatibility).
 | `file` | string | yes | package-relative `.wav` or `.mp3`. |
 | `durationMs` | integer > 0 | yes | length of the file. Checked against the real file: warning above 40 ms difference, **error above 250 ms**. |
 | `metadata.format` | `"wav"` \| `"mp3"` | no | must match the extension. |
-| `metadata.sampleRateHz`, `channels` (1–8), `bitDepth` (8/16/24/32), `bitrateKbps`, `sha256` (64 hex) | | no | informational. |
+| `metadata.sampleRateHz`, `channels` (1–8), `bitDepth` (8/16/24/32), `bitrateKbps` | | no | informational. |
+| `metadata.sha256` | 64 hex | no | when present, the importer compares it with the audio file and refuses a mismatch (`audio-checksum-mismatch`). |
 | `metadata.synthetic` | boolean | no | `true` for test tones; the studio then warns "SYNTHETIC". |
 
 ### `segments[]` (one spoken phrase or sentence)
@@ -122,6 +123,8 @@ Errors stop the import; warnings are reported and do not.
 | `legacy-format`, `captions-only`, `legacy-words-dropped` | warning | converted input; what was missing. |
 | `unexpected-file`, `unreferenced-segment-audio` | warning | extra files, not imported. |
 | `file-too-large` | error | over the size limit. |
+| `audio-checksum-mismatch` | error | the audio file does not match `metadata.sha256`. |
+| `unknown-segment`, `scene-order` | error | a storyboard's `startsAtSegment` does not match the narration (raised when the video loads, not at import). |
 
 ZIP-level failures (`malformed-zip`, `unsafe-path`, `symlink-entry`, `encrypted-entry`, `too-many-entries`, `archive-too-large`, `crc-mismatch`, `zip64-unsupported`, `unsupported-compression`, `duplicate-entry`) abort the read before anything is written.
 
@@ -133,7 +136,17 @@ ZIP-level failures (`malformed-zip`, `unsafe-path`, `symlink-entry`, `encrypted-
 npm run narration:import -- <folder-or-zip> [--id <projectId>] [--out public/videos] [--force] [--dry-run]
 ```
 
-Validates everything first and writes **nothing** on error (exit code 1). Non-contract inputs (SRT/VTT only, `scenes.json`, legacy caption JSON) are converted to a contract `timing.json`; what was missing is reported. It refuses an existing destination without `--force`, copies only package files, and prints the config line to use. Core logic: `src/lib/narration/package.ts` (pure, in-memory) with the file/ZIP reading in `scripts/lib/`.
+Validates everything first and writes **nothing** on error (exit code 1). Non-contract inputs (SRT/VTT only, `scenes.json`, legacy caption JSON) are converted to a contract `timing.json`; what was missing is reported. It refuses an existing destination without `--force`, copies only package files, and prints the config line to use.
+
+macOS archive metadata (`__MACOSX/`, `.DS_Store`, `._*`) is ignored and counted in the output. The safety checks (paths, sizes, ZIP structure) still run on **every** entry, metadata included. `metadata.sha256` is verified when present.
+
+**Private narration** (a personal or cloned voice) goes to the git-ignored folder:
+
+```
+npm run narration:import -- narration/tech-studio-demo-v3-2.zip --id tech-studio-demo-v3 --out public/private
+```
+
+and the video then uses `narration: { package: "private/tech-studio-demo-v3" }`. Add `--force` to replace an earlier import. Core logic: `src/lib/narration/package.ts` (pure, in-memory) with the file/ZIP reading in `scripts/lib/`.
 
 ### Config
 
@@ -164,6 +177,7 @@ No minimum or maximum: 15 s, 180 s, 3 hours are the same code path. Narration is
 ### Synchronisation
 
 - **Scenes:** the first segment of each `sceneId` starts the scene; a scene lasts until the next scene starts (pauses before it stay in the previous scene). The first scene starts at frame 0, the last ends at the total. Scene ids that the video does not define are reported.
+- **Packages without `sceneId`:** a storyboard may set `startsAtSegment: "p003"` on each scene (`src/lib/narration/sceneMapping.ts`). Only ids are configured; all times still come from the package. When any scene sets it, the storyboard's mapping replaces the package's scene ids.
 - **Captions:** one cue per segment (`captionText` or `text`), phrase level. Word highlight runs only when the segment has real `words` and no different `captionText`. Gaps between segments show no caption. Position and width: `captions.bottom`, `captions.maxWidth`.
 - **Animation:** scene components read `useNarrationEvent("name")` / `useNarrationSegment(id)` (`src/components/narration/NarrationContext.tsx`). They return `found / active / started / ended / progress / localFrom / localTo`. Scenes sit inside a TransitionSeries, so `SceneFrameProvider` supplies the scene's start frame and `useGlobalFrame()` is correct inside a scene. Bindings anchor to a segment start or end, an optional word (real word timing only; otherwise the segment edge is used and `basis: "segment-fallback"` says so), an offset and a duration. An unknown id is `found: false`, never guessed. Choreography stays in the video; the narration only says when.
 - **Presenter:** `buildPresenterPlan(timeline, rules)` (`src/components/presenter/narrationPlan.ts`) turns "at segment X show pose Y / point at Z" rules into keyframes. Repeats and changes closer than `minHoldMs` (1500) are skipped **and reported**, so the presenter does not react to every sentence. Poses, mirroring, fades and the fallback presenter are the existing ones.

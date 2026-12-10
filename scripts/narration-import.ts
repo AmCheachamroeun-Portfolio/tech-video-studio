@@ -1,16 +1,17 @@
 /**
- * Imports a narration package (folder or .zip) into public/videos/<id>/.
+ * Imports a narration package (folder or .zip) into public/videos/<id>/ (or --out <dir>/<id>/).
+ * Private narration (a personal or cloned voice) goes to the git-ignored folder: --out public/private
  *
  *   npm run narration:import -- <folder-or-zip> [--id <video-id>] [--out public/videos] [--force] [--dry-run]
  *
  * Nothing is written unless the whole package validates. See docs/NARRATION_FORMAT.md.
  */
 import { existsSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, relative, resolve, sep } from "node:path";
 import { narrationToDocument } from "../src/lib/narration/normalize";
-import { importNarrationPackage } from "../src/lib/narration/package";
+import { importNarrationPackage, packageContents } from "../src/lib/narration/package";
 import { formatIssues } from "../src/lib/narration/types";
-import { measureAudioMsNode, readPackageSource, writePackageFiles } from "./lib/packageIO";
+import { measureAudioMsNode, readPackageSource, sha256Hex, writePackageFiles } from "./lib/packageIO";
 import { ZipError } from "./lib/zip";
 
 const args = process.argv.slice(2);
@@ -45,8 +46,12 @@ const main = async (): Promise<number> => {
   const report = await importNarrationPackage(loaded.files, {
     fallbackProjectId: slug(idFlag ?? basename(resolve(source))),
     measureAudioMs: measureAudioMsNode,
+    sha256: sha256Hex,
   });
   console.log(`Package: ${source} (${loaded.kind}, ${loaded.files.size} files)`);
+  if (report.ignoredMetadata.length > 0) {
+    console.log(`Ignored ${report.ignoredMetadata.length} macOS metadata file(s) (__MACOSX, .DS_Store, ._*).`);
+  }
   if (!report.ok || !report.narration) {
     console.error(formatIssues("\nNOT IMPORTED: the package has errors.", report.issues));
     return 1;
@@ -60,6 +65,7 @@ const main = async (): Promise<number> => {
   const dest = resolve(value("out") ?? "public/videos", id);
   const warnings = report.issues.filter((i) => i.severity === "warning");
   console.log(`Narration "${n.title}" (${n.language}, source: ${n.source}): ${n.segments.length} segments, ${n.pauses.length} pauses, audio ${n.audio.durationMs} ms${report.measuredAudioMs !== null ? ` (measured ${report.measuredAudioMs} ms)` : ""}.`);
+  console.log(`Audio checksum (SHA-256): ${report.checksum === "verified" ? "verified" : "not declared by the package"}.`);
   if (warnings.length > 0) {
     console.log(formatIssues(`\n${warnings.length} warning(s):`, warnings));
   }
@@ -83,9 +89,14 @@ const main = async (): Promise<number> => {
     }
     console.log(`\nConverted ${n.source} input to the narration contract (timing.json).`);
   }
-  writePackageFiles(loaded.files, names, dest, overrides);
-  console.log(`\nImported ${names.length} files into ${join("public/videos", id)}`);
-  console.log(`Use it in a video config:\n  narration: { package: "videos/${id}" }`);
+  // report.files are package-relative, so write from the same filtered, root-stripped view.
+  writePackageFiles(packageContents(loaded.files), names, dest, overrides);
+  const shown = relative(process.cwd(), dest).split(sep).join("/") || ".";
+  console.log(`\nImported ${names.length} files into ${shown}`);
+  const fromPublic = relative(resolve("public"), dest).split(sep).join("/");
+  if (!fromPublic.startsWith("..")) {
+    console.log(`Use it in a video config:\n  narration: { package: "${fromPublic}" }`);
+  }
   return 0;
 };
 
