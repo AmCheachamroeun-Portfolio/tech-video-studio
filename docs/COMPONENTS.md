@@ -40,3 +40,9 @@ Variants `grid` (default, fine square grid + soft mint light), `perspective`, `d
 
 ## Theme
 `defaultTheme` = Mint & Emerald: background #F1FAF6, near-white #FCFDFB, grid #C5E4D7, glow #C5EFDC, emerald #07876D, ink #17372E, secondary #59776B, surface #FFFFFF, success #059669, amber #D97706. `lightTheme` is the original palette. Registry: `themes` in `src/config/theme.ts`.
+
+## Web illustrations (`components/web`)
+For web-rendering topics, all colours from the theme. `Window` (browser window that moves and resizes), `ShopPage` (one shop with three products; wide and narrow layouts, per-part build-up, wired and unwired buttons, cart), `products` (the shared example data and drawings), `documents` (`CodeDoc` for HTML/JSON, `FileChip`, `flight`), `parts` (`Label`, `RenderBadge`, `StepFlow`, `SearchEngineBar`, `Cursor`, `ApiIllustration`), `miniApps` (dashboard, internal system, tasks, shop, news, public pages).
+
+## Continuous-stage timing (`lib/keyframes.ts`)
+`trackBox(frame, start, keys)` moves and resizes one element through the story; `track` does the same for a number; `between(frame, from, to)` fades something in and out.

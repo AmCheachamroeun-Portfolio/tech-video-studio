@@ -1,10 +1,82 @@
 # PROGRESS — Tech Video Studio (handover for any AI agent)
 
-_Last updated: 2026-12-10 (Phase 8 Demo V3 built and checked in Studio; MP4 render still blocked). Update after every milestone._
+_Last updated: 2026-12-12. Update after every milestone._
 
 Read `AGENTS.md` first (rules), then this file (state).
 
-## Latest milestone: Phase 8 — Demo V3, narration-driven (2026-12-10)
+## Current milestone: CSR vs SSR V2 ready for Studio review (2026-12-12)
+
+- The existing importer accepted `narration/csr-vs-ssr-v2.zip` with no warnings and verified the audio SHA-256. Imported all five files into the separate, git-ignored folder `public/private/csr-vs-ssr-v2/`. The original ZIP and extracted take remain available.
+- FFmpeg decoded the entire WAV without errors. It contains 10,128,988 samples at 48 kHz (211.020583 s, rounded to 211021 ms in the package), with 25 blocks and 24 gaps.
+- Activated the imported V2 folder in `CSRvsSSR`. Its 25 narration blocks drive the continuous stage, including requests and responses, product rendering, hydration, performance, SEO, use cases and takeaway. Retimed the five existing presenter appearances with the same beats. The existing 1.2 s hold gives **6,367 frames at 30 fps (212.233 s)**.
+- Regenerated 42 display caption pages from V2 pause candidates. All five original imported files match the ZIP byte for byte. SRT and VTT match the canonical text and timing exactly, the script matches all 25 blocks and the text is NFC. Caption pagination preserves the original text.
+- Verified locally: `npm run check` passed (lint, TypeScript, 26 logic, 94 narration, 15 Demo V3, nine CSR tests, and asset checks). The Remotion bundle built successfully. Reused Studio at `http://localhost:3000/CSRvsSSR` and reviewed representative frames across all six scenes with the personal presenter and Khmer-English captions, plus transitions and frame 6366. The active timeline loads the V2 WAV, brief playback advanced the playhead, and the final visual remains on screen through the hold. All three demo previews still open with their existing durations (450, 1320 and 699 frames). Left CSRvsSSR open at frame 0.
+- V1 ZIP checksum matches the pre-integration check, and both existing CSR exports remain in place. Future V2 render and probe commands target `out/csr-vs-ssr-v2.mp4`. This milestone ends at the Studio preview.
+- **Next action:** owner reviews playback with sound, especially the caption changes at pauses and the four-line p020 caption on a phone. Studio still displays its known default-props warning. The CLI browser launch failed during setup, so export-path rendering stability remains unverified for V2.
+
+## Latest milestone: Mac render fixed, video 001 rendered (2026-12-11)
+**Next action:** the owner watches `out/csr-vs-ssr-final.mp4` with sound and checks it on a phone before publishing.
+
+**Symptom:** every render from Studio failed with "Protocol error (Runtime.callFunctionOn): Target closed", including the ten-frame `RenderSmoke`, so the video code was not the cause.
+
+**Root cause**
+- Confirmed (macOS crash reports of 2026-12-11, 18:05–18:08): the helper processes of Remotion's own `chrome-headless-shell` (158.0.8127.2) abort in `base::i18n::InitializeICU()` (SIGABRT) while starting, and the browser connection then closes. macOS 26.5, arm64.
+- Likely, not proven: the browser sits under `node_modules` inside `~/Documents`, and macOS privacy protection stops its helpers from reading its data file. Studio had been started from VS Code.
+
+**Solution** (`remotion.config.ts` only; no application code changed, nothing copied, moved or downloaded, no security option added)
+- On macOS, when `/Applications/Google Chrome.app` exists, render with it (`setBrowserExecutable` + `setChromeMode("chrome-for-testing")`). Otherwise Remotion's default is unchanged. Remotion starts it with its own temporary profile. Studio picked this up without a restart.
+
+**Verified (actually run on the Mac, through Studio's Render button, default concurrency 7)**
+- `RenderSmoke` 10 frames: rendered. `CSRvsSSR` frames 0–149 (`out/csr-test.mp4`): rendered; frames and audio checked. No new crash reports.
+- `out/csr-vs-ssr-final.mp4` (H.264, CRF 16): `scripts/probe-video.mjs --size 1080x1920 --fps 30 --seconds 219 --audio required` passed. H.264 High, 1080×1920, 30 fps, 6570 frames, 219.0 s; AAC LC 48 kHz, 2 channels; 96,277,451 bytes; SHA-256 `86fe44b1…9f53b89`. Full decode without errors.
+- Audio against `narration.wav`: lag 0.0 ms, gain 0.999, correlation 0.99998, silent tail.
+- Fourteen frames spread across the video: presenter, Khmer captions, new spacing present.
+
+**Not verified:** nobody has listened to it; phone check under Reels/TikTok overlays; the command-line route (`npm run render:csr`) with this setting; MP4 renders of the demo compositions. Pixel format is `yuvj420p` (Remotion's default with JPEG frames).
+
+## Previous milestone: CSRvsSSR vertical spacing refinement (2026-12-11)
+
+**Changed** (layout only: narration, timing of captions, wording and teaching content are untouched)
+- New tokens `src/config/spacing.ts`; guidelines in `docs/VISUAL_STORYTELLING.md`.
+- Captions: bottom edge moved from y 1465 to 1620 (300 px bottom safe area); weight 700 → 600 with heavier emerald terms; size 46 px and line height unchanged.
+- Every section re-spaced: lower and further apart under the title, comparison columns 20 → 28 px apart, step rows 8 → 12–16 px, pictures at least about 60 px above the tallest caption.
+- Brief overlaps removed (small timing or position changes): entry into hydration, request/response labels under the flying files, SEO documents over the leaving browsers, the "Good fit: CSR" label sliding through the examples.
+- Studio `showSafeArea` now draws this video's own regions (`guide` in its config).
+
+**Verified (actually run, cloud copy)**
+- eslint and tsc clean; 26 logic + 94 narration + 15 V3 + 9 CSR tests passed; asset check OK (stand-in presenter images).
+- Layout scan of every sixth frame with captions removed: pictures stay at y 240–1344, at least 62 px above that moment's caption text; sides 72–964 (the 964 is one window leaving the frame as CSR begins).
+- Seven frames from the four existing demo compositions are pixel-identical.
+
+**Verified on the Mac (2026-12-11)**
+- All 48 transferred files match the cloud copy byte for byte; `tsc --noEmit` and `eslint src` clean; private files still git-ignored.
+- Studio (`http://localhost:3000/CSRvsSSR`) shows the new layout. Sample frames in the hook, hydration, performance, SEO and takeaway with the real presenter photos: no overlap; no console errors.
+
+**Not verified**
+- Playback with sound; a phone check under Reels/TikTok overlays.
+
+**Known, left as before:** for about half a second the API and database cards touch while moving into SSR, and the two browsers touch while splitting into the comparison. Captions p001, p014 and p020 still wrap to four lines.
+
+## Previous milestone: production video 001, CSR vs SSR (2026-12-10 to 11)
+Details, files, commands and review checklist: `docs/CSR_VS_SSR.md`.
+
+**Done**
+- Narration `narration/csr-vs-ssr.zip` validated read-only and extracted byte for byte into `public/private/csr-vs-ssr/` (git-ignored): CRC OK, no unsafe entries, SHA-256 matches, 48 kHz mono 24-bit, 217.78 s decoded, 25 blocks in 6 sections, SRT/VTT/script agree, Khmer is NFC. Loudness -16.8 LUFS, peak -0.9 dBFS (left unchanged).
+- Composition `CSRvsSSR` (6570 frames, 219.0 s): one continuous stage, no progress or chapter UI, 40 caption pages split only at real pauses, five presenter appearances.
+- Standards: `docs/EDUCATIONAL_CONTENT_STANDARD.md`, `docs/VISUAL_STORYTELLING.md`.
+
+**Verified (actually run)**
+- In a cloud Linux copy of the sources: eslint and tsc clean; 26 logic + 94 narration + 15 V3 + 8 CSR tests passed; asset check OK (with stand-in presenter images). Seven frames from the four existing demo compositions are pixel-identical to before.
+- On the Mac VM: `tsc --noEmit` clean.
+- Review frames: every caption page and the main transitions, with stand-in presenter shapes.
+
+**Not verified**
+- `out/csr-vs-ssr.mp4` does not exist yet, so it has not been probed.
+- Nobody has listened to the video in sync. `npm run` scripts that need esbuild were not run on the Mac.
+
+**Where the render stood then:** no MP4 yet. Superseded by the latest milestone.
+
+## Previous milestone: Phase 8 — Demo V3, narration-driven (2026-12-10)
 Plan: protect private files → import the real package → build `TechStudioDemoV3` on the V2 look → verify in Studio → render and probe → tests and docs. Everything is done **except the render step**.
 
 **Done**
@@ -74,8 +146,8 @@ Foundation Refinement V2 and Multi-Agent Compatibility. All code and docs are wr
 | Frame-by-frame check of transitions and rendered Khmer | NOT DONE (needs a render) |
 | Native-speaker review of the Khmer sample captions | NOT DONE |
 
-## Render blocker (unresolved)
-Newer findings are in the Phase 8 milestone above.
+## Render blocker (resolved 2026-12-11, history below)
+The cause and fix are in the latest milestone at the top.
 "ProtocolError: Runtime.callFunctionOn: Target closed" happens even for the trivial `RenderSmoke` composition. The cached headless shell is a valid arm64 Mach-O. `--concurrency=1` and `--gl=angle` did not help. The agent VM cannot run the Mac's Chrome, so the cause is unknown.
 On the Mac run: `npm run render:doctor` (then `-- --reinstall-browser` if suggested), then `npm run render:demo:v2`, then `npm run probe:demo:v2`. Do not disable security protections to bypass it. Record the doctor output here.
 

@@ -31,3 +31,6 @@ public/videos/fixture-narration/
 
 # Private narration imported from the voice studio (personal cloned voice: audio, timing, captions).
 /public/private/
+
+# Files saved from the Claude desktop app (may include rendered video).
+/Claude outputs/

@@ -1,7 +1,8 @@
 import React from "react";
 import { AbsoluteFill, useRemotionEnvironment, useVideoConfig } from "remotion";
 import { getFormat } from "../../config/formats";
-import { Rect, STAGE } from "../../lib/layout";
+import { STAGE } from "../../lib/layout";
+import type { LayoutGuide } from "../../types/video";
 
 /** Hook returning the social-media safe area for the current composition size. */
 export const useSafeArea = () => {
@@ -37,7 +38,7 @@ export const SafeArea: React.FC<{ children: React.ReactNode; align?: "center" | 
   );
 };
 
-const ZONES: { rect: Rect; label: string; color: string }[] = [
+const ZONES: LayoutGuide["zones"] = [
   { rect: STAGE.headline, label: "headline", color: "217,119,6" },
   { rect: STAGE.stage, label: "stage", color: "7,135,109" },
   { rect: STAGE.presenter, label: "presenter", color: "47,122,158" },
@@ -48,9 +49,10 @@ const ZONES: { rect: Rect; label: string; color: string }[] = [
  * Development-only guides: the platform-safe rectangle plus the headline / stage / presenter /
  * caption bands. Visible in Studio only (`showSafeArea`), never in renders.
  */
-export const SafeAreaGuide: React.FC<{ enabled?: boolean }> = ({ enabled = false }) => {
+export const SafeAreaGuide: React.FC<{ enabled?: boolean; guide?: LayoutGuide }> = ({ enabled = false, guide }) => {
   const env = useRemotionEnvironment();
-  const s = useSafeArea();
+  const defaults = useSafeArea();
+  const s = guide?.safeArea ?? defaults;
   if (!enabled || env.isRendering) {
     return null;
   }
@@ -66,7 +68,7 @@ export const SafeAreaGuide: React.FC<{ enabled?: boolean }> = ({ enabled = false
           border: "3px dashed rgba(207,75,63,0.75)",
         }}
       />
-      {ZONES.map((z) => (
+      {(guide?.zones ?? ZONES).map((z) => (
         <div
           key={z.label}
           style={{

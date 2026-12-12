@@ -79,34 +79,35 @@ export const presenterBox = (side: "left" | "right", scale = 1, aspect = SVG_ASP
   return { x: a.x - width / 2, y: a.y - height, width, height };
 };
 
+/** Soft fade at the bottom of a photo: fully opaque down to this fraction of the box, then transparent. */
+export const PHOTO_FADE_START = 0.84;
+
+export type PresenterFrameState = {
+  /** Box at rest, canvas px. */
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** Vertical offset of this frame (entrance rise, exit sink, breathing). */
+  dy: number;
+  rotate: number;
+  opacity: number;
+  /** Bottom to top. Two entries while one pose cross-fades into the next. */
+  layers: { pose: PoseName; alpha: number }[];
+};
+
 /**
- * On-screen presenter. Poses come from a timeline, so reactions follow scene timing (and later
- * narration timing) rather than lip sync. Everything is a pure function of the frame.
- * It sits in its own band between the stage and the captions, so it never covers either.
+ * Everything the presenter shows on one frame, as plain data. The component draws from it; the same
+ * data can drive another compositor, so both always agree. Returns null when nothing is visible.
  */
-export const Presenter: React.FC<PresenterProps> = ({
-  timeline,
-  kind,
-  side = "left",
-  scale = 1,
-  anchor,
-  offset = { x: 0, y: 0 },
-  visible = true,
-  opacity: baseOpacity = 1,
-  allowMirror = false,
-  enterAt = 0,
-  exitAt,
-  idle = true,
-  assets: assetsProp,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const assets = assetsProp ?? resolvePresenterAssets(kind);
-  // If personal pictures are missing (a fresh clone: they are git-ignored), show the SVG placeholder instead
-  // of failing the whole render. verify:assets reports the missing files.
-  const [pictureMissing, setPictureMissing] = useState(false);
-  const effective: PresenterAssets = pictureMissing ? { kind: "svg" } : assets;
-  const aspect = aspectOf(effective);
+export const presenterFrameState = (
+  props: Pick<PresenterProps, "timeline" | "side" | "scale" | "anchor" | "offset" | "visible" | "opacity" | "enterAt" | "exitAt" | "idle">,
+  frame: number,
+  fps: number,
+  aspect: number,
+  photo: boolean,
+): PresenterFrameState | null => {
+  const { timeline, side = "left", scale = 1, anchor, offset = { x: 0, y: 0 }, visible = true, opacity: baseOpacity = 1, enterAt = 0, exitAt, idle = true } = props;
   if (!visible) {
     return null;
   }
@@ -122,11 +123,41 @@ export const Presenter: React.FC<PresenterProps> = ({
   const changing = previous !== pose && sinceChange < CROSSFADE;
   const height = BASE_HEIGHT * scale;
   const width = height * aspect;
-  const photo = effective.kind === "images";
   // A photo only breathes a little (no rotation: a flat cut-out that wobbles looks fake).
   const breathe = idle ? Math.sin(frame / 30) * (photo ? 1.5 : 3) : 0;
-  const sway = idle && !photo ? Math.sin(frame / 52) * 0.7 : 0;
+  const rotate = idle && !photo ? Math.sin(frame / 52) * 0.7 : 0;
   const rise = (1 - enter) * 90 + out * 90;
+  return {
+    left: a.x - width / 2 + offset.x,
+    top: a.y - height + offset.y,
+    width,
+    height,
+    dy: rise + breathe,
+    rotate,
+    opacity,
+    layers: changing ? [{ pose: previous, alpha: 1 - mix }, { pose, alpha: mix }] : [{ pose, alpha: 1 }],
+  };
+};
+
+/**
+ * On-screen presenter. Poses come from a timeline, so reactions follow scene timing (and later
+ * narration timing) rather than lip sync. Everything is a pure function of the frame.
+ * It sits in its own band between the stage and the captions, so it never covers either.
+ */
+export const Presenter: React.FC<PresenterProps> = (props) => {
+  const { kind, allowMirror = false, assets: assetsProp } = props;
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const assets = assetsProp ?? resolvePresenterAssets(kind);
+  // If personal pictures are missing (a fresh clone: they are git-ignored), show the SVG placeholder instead
+  // of failing the whole render. verify:assets reports the missing files.
+  const [pictureMissing, setPictureMissing] = useState(false);
+  const effective: PresenterAssets = pictureMissing ? { kind: "svg" } : assets;
+  const photo = effective.kind === "images";
+  const state = presenterFrameState(props, frame, fps, aspectOf(effective), photo);
+  if (!state) {
+    return null;
+  }
 
   const picture = (p: PoseName, key: string, alpha: number) => {
     if (effective.kind === "svg") {
@@ -160,26 +191,25 @@ export const Presenter: React.FC<PresenterProps> = ({
   };
 
   // Soft fade at the bottom edge so the cut-off chest blends into the background above the captions.
-  const fade = photo ? "linear-gradient(to bottom, #000 84%, transparent 100%)" : "linear-gradient(to bottom, #000 82%, transparent 100%)";
+  const fade = `linear-gradient(to bottom, #000 ${(photo ? PHOTO_FADE_START : 0.82) * 100}%, transparent 100%)`;
 
   return (
     <div
       style={{
         position: "absolute",
-        left: a.x - width / 2 + offset.x,
-        top: a.y - height + offset.y,
-        width,
-        height,
-        opacity,
-        translate: `0px ${rise + breathe}px`,
-        rotate: `${sway}deg`,
+        left: state.left,
+        top: state.top,
+        width: state.width,
+        height: state.height,
+        opacity: state.opacity,
+        translate: `0px ${state.dy}px`,
+        rotate: `${state.rotate}deg`,
         transformOrigin: "50% 100%",
         WebkitMaskImage: fade,
         maskImage: fade,
       }}
     >
-      {changing ? picture(previous, "prev", 1 - mix) : null}
-      {picture(pose, "cur", changing ? mix : 1)}
+      {state.layers.map((layer, i) => picture(layer.pose, `${i}-${layer.pose}`, layer.alpha))}
     </div>
   );
 };

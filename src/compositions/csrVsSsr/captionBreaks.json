@@ -1,0 +1,52 @@
+{
+ "comment": "Where a long caption MAY be split (text that precedes each break). scripts/caption-align.py splits only where the audio really has a silence there.",
+ "breaks": {
+  "p001": [
+   "Server-Side Rendering "
+  ],
+  "p002": [
+   "ហើយពេលណាដែលយើងគួរប្រើវា? "
+  ],
+  "p004": [
+   "មួយ។ "
+  ],
+  "p005": [
+   "នៅឡើយទេ។ "
+  ],
+  "p007": [
+   "ដោយខ្លួនឯង។ "
+  ],
+  "p008": [
+   "វិញ? "
+  ],
+  "p009": [
+   "ជាមុនសិន។ "
+  ],
+  "p012": [
+   "Next.js និង Nuxt "
+  ],
+  "p013": [
+   "SSR។ "
+  ],
+  "p014": [
+   "Content ដំបូង "
+  ],
+  "p015": [
+   "ស្រេច។ "
+  ],
+  "p016": [
+   "SEO។ "
+  ],
+  "p019": [
+   "SSR? ",
+   "Admin Dashboard, ",
+   "មិនសូវត្រូវការ SEO "
+  ],
+  "p021": [
+   "នោះដែរ។ "
+  ],
+  "p025": [
+   "នោះទេ។ "
+  ]
+ }
+}

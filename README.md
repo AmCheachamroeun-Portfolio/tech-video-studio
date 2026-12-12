@@ -46,11 +46,20 @@ Paths with spaces are fine; all scripts resolve paths from the project root.
 | `npm run test:logic` | Pure-logic tests (layout, presenter, timing, captions, resolver) |
 | `npm run test:narration` | Narration contract, importer, ZIP safety, frames, sync and duration tests |
 | `npm run test:v3` | Demo V3 tests (made-up data only) |
-| `npm run test` | All three test suites |
+| `npm run test:csr` | CSR vs SSR continuity, timing, caption and layout tests |
+| `npm run test` | All four test suites |
+| `npm run captions:csr` | Split CSR vs SSR captions at real pauses |
+| `npm run render:csr` / `probe:csr` | Render and check `out/csr-vs-ssr-v2.mp4` after preview approval |
 | `npm run check` | lint + all tests + asset check |
 | `npm run narration:import -- <folder\|zip>` | Validate and import a narration package into `public/videos/<id>/` (`--dry-run`, `--force`, `--id`) |
 | `npm run narration:fixture` | Generate and import the SYNTHETIC test package `fixture-narration` (composition `NarrationFixture`) |
 | `npm run new-video -- <id> "Title"` | Scaffold a new video |
+
+## CSR vs SSR (production video 001)
+
+Plain-language version: a 3½-minute Khmer lesson that follows one online shop, first built in the browser, then on the server. It is one continuous picture with no progress bar or chapters.
+
+Composition `CSRvsSSR`, preview at `http://localhost:3000/CSRvsSSR` after `npm run studio`. The active V2 narration runs 3:31.021, with a 6,367-frame preview at 30 fps. Commands, files, caption method and review checklist: [docs/CSR_VS_SSR.md](docs/CSR_VS_SSR.md). Standards for every video: [docs/EDUCATIONAL_CONTENT_STANDARD.md](docs/EDUCATIONAL_CONTENT_STANDARD.md), [docs/VISUAL_STORYTELLING.md](docs/VISUAL_STORYTELLING.md).
 
 ## Demo V3 (narrated)
 
@@ -119,7 +128,7 @@ A host who reacts beside the diagram, using whole-pose changes timed to the scen
 
 ## Add a new video
 
-1. `npm run new-video -- csr-vs-ssr "CSR vs SSR"` creates `src/compositions/csr-vs-ssr/` and `public/videos/csr-vs-ssr/`.
+1. `npm run new-video -- my-topic "My Topic"` creates `src/compositions/my-topic/` and `public/videos/my-topic/`.
 2. Edit its `config.ts`: scenes, captions, transitions.
 3. Build scene components in `scenes.tsx` from the component library.
 4. Register it in `src/Root.tsx` (the script prints the snippet).
@@ -157,10 +166,9 @@ See [docs/COMPONENTS.md](docs/COMPONENTS.md).
 ## Known limitations
 
 - **Demo V3 has not been rendered to an MP4 yet.** It was previewed and checked in Studio only.
-- Likely cause of the render failure (not confirmed): macOS privacy protection for the Documents folder stops the headless browser's helper processes from reading the browser's own files. Things to try on the Mac are listed in `PROGRESS.md`.
 - Demo V3's recording is quiet (about -32 LUFS; social apps commonly play around -14). The studio uses it unchanged.
 - Demo V3's motion is designed for phrases of a few seconds; scenes under about 2.5 s squeeze it.
-- Rendering needs Remotion's headless Chrome. On the machine this was built with, a render failed with "Target closed" even for a trivial composition, and the cause was not found from the agent sandbox. Run `npm run render:doctor`: it checks the browser binary and your Node/macOS setup, retries with safer flags, and prints next steps (`npm run render:doctor -- --reinstall-browser`, `--browser-executable`, `--chrome-mode=chrome-for-testing`). Do not disable browser security to get around it.
+- On the owner's Mac, Remotion's own headless Chrome crashes with "Target closed", so `remotion.config.ts` renders with the installed Google Chrome there (cause and verification in `PROGRESS.md`). If a render still fails, run `npm run render:doctor`. Do not disable browser security to get around it.
 - Demo V2 has **not** been rendered to an MP4 yet; it was only previewed in Studio. Its Khmer sample captions are estimates and need a native-speaker review.
 - The personal presenter images come from a ~506 px-per-pose source sheet, so they are not high-resolution; the personal pack has no pointLeft, pointUp, happy or confused photos (neighbouring poses are used), and the up-left point is a mirror of the up-right photo.
 - The self-tests (`npm run test:logic`) need the esbuild binary for your OS, so run `npm install` on your own machine.

@@ -15,12 +15,16 @@ export type SubtitleOverlayProps = {
   variant?: CaptionVariant;
   /** px. 48 keeps two Khmer lines inside the 165px caption band at 1080px wide. */
   fontSize?: number;
+  /** Weight of normal text. Highlighted terms stay at the heaviest weight the font has. */
+  weight?: number;
   /** Distance from the bottom edge to the bottom of the caption. Defaults to the format's safe value. */
   bottom?: number;
   /** Highlight the spoken word when the cue carries real word timestamps. */
   wordHighlight?: boolean;
   /** Max width of the caption in px. Defaults to the safe width. */
   maxWidth?: number;
+  /** Never wrap inside a highlighted term. */
+  keepKeywordsTogether?: boolean;
 };
 
 const FADE = 7;
@@ -37,9 +41,11 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
   language,
   variant = "plain",
   fontSize = 48,
+  weight = 700,
   bottom,
   wordHighlight = true,
   maxWidth,
+  keepKeywordsTogether = false,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -63,7 +69,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
   const dimColor = dark ? "rgba(255,255,255,0.62)" : c.inkSoft;
   const keywordColor = dark ? "#FFB26B" : c.emeraldInk;
   const keywordWeight = 800;
-  const baseWeight = 700;
+  const baseWeight = weight;
 
   const keywordStyle = (): React.CSSProperties =>
     variant === "marker"
@@ -92,7 +98,10 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({
         );
       })
     : splitByKeywords(cue.text, keywords).map((part, i) => (
-        <span key={i} style={part.keyword ? keywordStyle() : { color: textColor, fontWeight: baseWeight }}>
+        <span
+          key={i}
+          style={part.keyword ? { ...keywordStyle(), ...(keepKeywordsTogether ? { whiteSpace: "nowrap" as const } : null) } : { color: textColor, fontWeight: baseWeight }}
+        >
           {part.text}
         </span>
       ));

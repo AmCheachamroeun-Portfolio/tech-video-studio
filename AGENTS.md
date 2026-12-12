@@ -9,7 +9,9 @@ Legend: **[APPROVED]** = the owner asked for it explicitly. **[PROVISIONAL]** = 
 
 A reusable Remotion system for professional **9:16 (1080×1920, 30 fps)** technology explainer videos in **Khmer with English technical terms** (also English), for TikTok, Facebook Reels and YouTube Shorts. Narration comes from the owner's separate local voice-cloning project; this repo only imports finished audio and subtitles.
 
-Out of scope (never add): database, authentication, backend server, cloud storage, paid APIs, another TTS engine (including Edge TTS), AI voice generation, a custom video editor, automatic commit / push / deploy. Never modify the voice-cloning project. The CSR vs SSR production video has not been started; do not start it until asked.
+Out of scope (never add): database, authentication, backend server, cloud storage, paid APIs, another TTS engine (including Edge TTS), AI voice generation, a custom video editor, automatic commit / push / deploy. Never modify the voice-cloning project.
+
+**Every explainer video follows `docs/EDUCATIONAL_CONTENT_STANDARD.md` ("Simple to understand, complete in meaning.") and `docs/VISUAL_STORYTELLING.md`** [APPROVED]: one continuous story, no progress bars, chapter or scene counters, or slide navigation; narration sections are sync data only; the narration is one untouched continuous track.
 
 ## 2. Architecture
 
@@ -18,7 +20,7 @@ src/types/          VideoConfig, SceneDefinition, CaptionCue, Theme
 src/config/         theme.ts (Mint & Emerald + light), formats.ts (safe areas), fonts.ts, ThemeContext
 src/lib/            animation, text (Khmer), frames (ms↔frame, the only converter), timing, captions, captionFit, audio, resolve, metadata, layout, pacing
 src/lib/narration/  narration contract: types, validate, normalize, package (importer), timeline (+ bindings), duration, audioProbe
-src/components/     animation/ diagrams/ typography/ layouts/ captions/ audio/ presenter/
+src/components/     animation/ diagrams/ typography/ layouts/ captions/ audio/ presenter/ web/
 src/compositions/   <id>/ config.ts · scenes.tsx · <Component>.tsx   (one folder per video)
 public/fonts        Inter, Kantumruy Pro (Latin+Khmer), JetBrains Mono (OFL)
 public/videos/<id>  narration, subtitles, scene manifest (git-ignored audio)
@@ -28,10 +30,10 @@ public/presenters   optional personal presenter images
 scripts/            verify-assets, probe-video, new-video, render-doctor, selftest, narrationtest, v3test, narration-import, narration-fixture (+ lib/: zip, packageIO, fixture, subtitles)
 schemas/            narration.schema.json
 examples/narration/ example-narration.json, example-captions.srt/.vtt
-docs/               NARRATION.md, NARRATION_FORMAT.md, VOICE_STUDIO_INTEGRATION.md, COMPONENTS.md, PRESENTER.md, AGENTS_SETUP.md
+docs/               EDUCATIONAL_CONTENT_STANDARD.md, VISUAL_STORYTELLING.md, CSR_VS_SSR.md, NARRATION.md, NARRATION_FORMAT.md, VOICE_STUDIO_INTEGRATION.md, COMPONENTS.md, PRESENTER.md, AGENTS_SETUP.md
 ```
 
-A video = a typed `VideoConfig` + a scene registry (`type` string → React component) bound to the generic `TechVideo` engine. Duration, size and fps come from `calculateTechVideoMetadata` (reads the audio when present). Compositions are registered in `src/Root.tsx`. Existing compositions: `TechStudioDemo` (V1, kept for comparison, uses the `light` theme and the dark caption pill), `TechStudioDemoV2` (Mint & Emerald, "How an API Works", 44 s, silent), `NarrationFixture` (SYNTHETIC test video for the narration pipeline: test tones, labelled on screen), `TechStudioDemoV3` (narrated "How an API Works"; real recording, length and captions from the imported package), `RenderSmoke` (diagnostics).
+A video = a typed `VideoConfig` + a scene registry (`type` string → React component) bound to the generic `TechVideo` engine. Duration, size and fps come from `calculateTechVideoMetadata` (reads the audio when present). Compositions are registered in `src/Root.tsx`. Existing compositions: `TechStudioDemo` (V1, kept for comparison, uses the `light` theme and the dark caption pill), `TechStudioDemoV2` (Mint & Emerald, "How an API Works", 44 s, silent), `NarrationFixture` (SYNTHETIC test video for the narration pipeline: test tones, labelled on screen), `TechStudioDemoV3` (narrated "How an API Works"; real recording, length and captions from the imported package), `CSRvsSSR` (production video 001, `docs/CSR_VS_SSR.md`), `RenderSmoke` (diagnostics).
 
 ## 3. Coding conventions [APPROVED]
 
@@ -60,7 +62,7 @@ Inter (English), Kantumruy Pro (Khmer), JetBrains Mono (code, URLs, JSON). Use `
 
 ## 7. Layout and safe zones [APPROVED]
 
-Vertical plan (`STAGE` in `src/lib/layout.ts`): safe top 220 · headline 232–372 · stage 380–1010 · presenter band 1010–1285 · caption band 1285–1450 · platform UI below 1480. Right margin 128 px (reaction buttons), left 72 px. Content must stay inside `safeRect()`.
+Vertical plan (`STAGE` in `src/lib/layout.ts`): safe top 220 · headline 232–372 · stage 380–1010 · presenter band 1010–1285 · caption band 1285–1450 · platform UI below 1480. Right margin 128 px (reaction buttons), left 72 px. Content must stay inside `safeRect()`. This is the plan of the demo videos; narrated explainers such as `CSRvsSSR` use `src/config/spacing.ts` and `docs/VISUAL_STORYTELLING.md`.
 
 - No clipped or overlapping text, icons, cards, arrows or presenter. No `overflow:hidden` to hide problems; size containers from their content (`browserHeightFor`, `dataTableHeight`, `jsonCardHeight`).
 - Describe scene geometry as data (`compositions/<id>/geometry.ts`) and cover it with overlap/safe-area tests in `scripts/selftest.ts`.
@@ -112,7 +114,7 @@ Demo V3: `npm run render:demo:v3` → `out/tech-studio-demo-v3.mp4` (H.264 + AAC
 
 ## 13. Testing [APPROVED]
 
-Run and report honestly: `npm run lint` (eslint + tsc), `npm run test:logic` (layout, presenter, timing), `npm run test:narration` (contract, importer, ZIP safety, frames, sync, durations), `npm run verify:assets`; `npm run test:v3` (narrated demo, made-up data only); `npm run test` runs all three suites and `npm run check` runs everything. Tests use real files, real ZIP bytes and real audio (MP3 needs `ffmpeg`; it is reported SKIPPED, not passed, when missing). Do not report a check as passed unless it actually ran. In a Linux sandbox where the Mac `esbuild` binary cannot run, compile the self-test with `tsc` (see `PROGRESS.md`) and say so.
+Run and report honestly: `npm run lint` (eslint + tsc), `npm run test:logic` (layout, presenter, timing), `npm run test:narration` (contract, importer, ZIP safety, frames, sync, durations), `npm run verify:assets`; `npm run test:v3` (narrated demo, made-up data only); `npm run test:csr` (production video 001); `npm run test` runs all four suites and `npm run check` runs everything. Tests use real files, real ZIP bytes and real audio (MP3 needs `ffmpeg`; it is reported SKIPPED, not passed, when missing). Do not report a check as passed unless it actually ran. In a Linux sandbox where the Mac `esbuild` binary cannot run, compile the self-test with `tsc` (see `PROGRESS.md`) and say so.
 
 ## 14. Assets [APPROVED]
 
@@ -128,6 +130,6 @@ Fonts in `public/fonts` (OFL licences kept). Per-video files in `public/videos/<
 - Sample Khmer captions in Demo V2 are examples and need native-speaker review.
 - The Studio may show "Can't save default props"; edit `config.ts` directly.
 - Narration limits: word timing is only as good as the exporter's alignment (Khmer needs a Khmer-aware aligner); a scene transition takes 0.6 s from the first segment of the scene; one ZIP package per import; ZIP64/encrypted archives refused.
-- Render blocker: headless Chrome crashes with "Target closed" on the owner's Mac; no MP4 of any composition exists yet (findings and options in `PROGRESS.md`). Do not copy or relink the browser, or otherwise change where it lives, without the owner's explicit approval.
+- Rendering on the owner's Mac uses the installed Google Chrome (set in `remotion.config.ts`), because Remotion's own headless shell crashes there with "Target closed" (`PROGRESS.md`). Keep that setting. Do not copy or relink the browser, or otherwise change where it lives, without the owner's explicit approval.
 - Only use the owner's own materials: no copying other creators' branding.
 - The personal presenter pack is local-only: a fresh clone falls back to the anime placeholder until the pack is set up (docs/PRESENTER.md).

@@ -94,11 +94,13 @@ export const TechVideo: React.FC<TechVideoComponentProps> = ({
             variant={config.captions?.variant}
             wordHighlight={config.captions?.wordHighlight}
             fontSize={config.captions?.fontSize}
+            weight={config.captions?.weight}
             bottom={config.captions?.bottom}
             maxWidth={config.captions?.maxWidth}
+            keepKeywordsTogether={config.captions?.keepKeywordsTogether}
           />
         ) : null}
-        <SafeAreaGuide enabled={showSafeArea} />
+        <SafeAreaGuide enabled={showSafeArea} guide={config.guide} />
         <AudioStatusBadge resolved={resolved} />
         <AudioLayers config={config} resolved={resolved} />
       </AbsoluteFill>

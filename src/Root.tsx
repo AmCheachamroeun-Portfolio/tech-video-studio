@@ -12,6 +12,9 @@ import { calculateTechVideoMetadata } from "./lib/metadata";
 import { fixtureConfig } from "./compositions/narrationFixture/config";
 import { NarrationFixture } from "./compositions/narrationFixture/NarrationFixture";
 import { RenderSmoke } from "./compositions/RenderSmoke";
+import { csrVsSsrConfig } from "./compositions/csrVsSsr/config";
+import { CSRvsSSR } from "./compositions/csrVsSsr/CSRvsSSR";
+import { calculateCsrVsSsrMetadata } from "./compositions/csrVsSsr/metadata";
 
 // Fonts are bundled in public/fonts. Rendering waits for them before the first frame.
 void loadStudioFonts();
@@ -32,6 +35,19 @@ export const RemotionRoot: React.FC = () => {
           height={240}
           fps={30}
           durationInFrames={10}
+        />
+      </Folder>
+      <Folder name="Production">
+        {/* Video 001. Length, captions and timing come from the private narration (README, "CSR vs SSR"). */}
+        <Composition
+          id="CSRvsSSR"
+          component={CSRvsSSR}
+          width={1080}
+          height={1920}
+          fps={30}
+          durationInFrames={6367}
+          defaultProps={{ config: csrVsSsrConfig, showSafeArea: false, presenter: defaultPresenterKind }}
+          calculateMetadata={calculateCsrVsSsrMetadata}
         />
       </Folder>
       <Folder name="Demos">

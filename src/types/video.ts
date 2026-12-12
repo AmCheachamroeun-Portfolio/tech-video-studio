@@ -126,6 +126,8 @@ export type CaptionTrackConfig = {
   wordHighlight?: boolean;
   /** Font size in px (default 48). */
   fontSize?: number;
+  /** Weight of normal caption text (default 700). Highlighted terms are always heavier. */
+  weight?: number;
   /** SRT, VTT or timing JSON, relative to `public/`. Format is inferred from the extension. */
   file?: string;
   /** Cues already on the composition timeline. */
@@ -137,9 +139,19 @@ export type CaptionTrackConfig = {
   bottom?: number;
   /** Maximum caption width, px. Default: the safe width. */
   maxWidth?: number;
+  /** Never wrap inside a highlighted term ("Client-Side Rendering" stays on one line). */
+  keepKeywordsTogether?: boolean;
+};
+
+/** What the Studio-only safe-area guide draws when a video has its own layout (never rendered). */
+export type LayoutGuide = {
+  safeArea: { top: number; bottom: number; left: number; right: number };
+  zones: { label: string; color: string; rect: { x: number; y: number; width: number; height: number } }[];
 };
 
 export type VideoConfig = {
+  /** Overrides the default bands of the safe-area guide (`showSafeArea` in the props panel). */
+  guide?: LayoutGuide;
   id: string;
   title: string;
   description: string;
