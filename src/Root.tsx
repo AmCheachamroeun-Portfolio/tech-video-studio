@@ -1,3 +1,8 @@
+import { RedisExplained } from "./compositions/redis/RedisExplained";
+import {
+  redisConfig,
+  calculateRedisMetadata,
+} from "./compositions/redis/config";
 import React from "react";
 import { Composition, Folder } from "remotion";
 import { loadStudioFonts } from "./config/fonts";
@@ -48,6 +53,20 @@ export const RemotionRoot: React.FC = () => {
           durationInFrames={6367}
           defaultProps={{ config: csrVsSsrConfig, showSafeArea: false, presenter: defaultPresenterKind }}
           calculateMetadata={calculateCsrVsSsrMetadata}
+        />
+        <Composition
+          id="RedisExplained"
+          component={RedisExplained}
+          width={1080}
+          height={1920}
+          fps={30}
+          durationInFrames={7421}
+          defaultProps={{
+            config: redisConfig,
+            showSafeArea: false,
+            presenter: defaultPresenterKind,
+          }}
+          calculateMetadata={calculateRedisMetadata}
         />
       </Folder>
       <Folder name="Demos">

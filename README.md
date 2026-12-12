@@ -55,6 +55,10 @@ Paths with spaces are fine; all scripts resolve paths from the project root.
 | `npm run narration:fixture` | Generate and import the SYNTHETIC test package `fixture-narration` (composition `NarrationFixture`) |
 | `npm run new-video -- <id> "Title"` | Scaffold a new video |
 
+## Why Do We Need Redis? (production video 002)
+
+Import locally with `npm run narration:import -- narration/redis-explained-v2.zip --out public/private`. Run `npm run captions:redis` with NumPy available to python3, then `npm run test:redis`. On this Mac, use `PATH="/opt/homebrew/bin:$PATH" npm run captions:redis` if system Python lacks NumPy. Review [RedisExplained](http://localhost:3000/RedisExplained) in Studio with audio. V2 is the active private package. The channel name appears only in the outro. The 25 blocks drive seven sections on one continuous stage. After approval, render manually to `out/redis-explained.mp4` using the settings in PROGRESS.md.
+
 ## CSR vs SSR (production video 001)
 
 Plain-language version: a 3½-minute Khmer lesson that follows one online shop, first built in the browser, then on the server. It is one continuous picture with no progress bar or chapters.

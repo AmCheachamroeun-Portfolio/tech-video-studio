@@ -4,7 +4,24 @@ _Last updated: 2026-12-12. Update after every milestone._
 
 Read `AGENTS.md` first (rules), then this file (state).
 
-## Current milestone: CSR vs SSR V2 ready for Studio review (2026-12-12)
+## Current milestone: RedisExplained V2 (2026-12-12)
+
+- Canonical import of `narration/redis-explained-v2.zip` to separate ignored `public/private/redis-explained-v2/`. Schema 1.0.0, SHA-256 and five byte-identical files verified. FFmpeg decoded 11,815,715 mono samples at 48 kHz (246.160729 s). Same approved script, 25 blocks, 24 pauses, seven sections. SRT and VTT match every canonical boundary and NFC caption. Original take retained.
+
+- Switched config, caption generation and tests to V2. Rebuilt 68 caption pages using real pauses. Adjusted the second p021 break to keep the database names readable. Section start frames are 0, 579, 1780, 2545, 4646, 5537 and 6628. 80 packet movements including an opening round trip, directional labels, inactive routes at rest, refill before the price change and six app login attempts. Branding begins only in the 36-frame ending hold.
+
+- Passed npm run check and npm run build. Verified V2 audio selection and 7,421 frames (4:07.367 at 30 fps) in [Studio](http://localhost:3000/RedisExplained). Sampled all seven sections, six transitions, Khmer captions and final branding. Within-block timing remains approximate. Next step is owner playback review before manual rendering (frames 0–7420). No production MP4 rendered.
+
+## Previous milestone: RedisExplained · video 002 (2026-12-12)
+
+- Canonical import of `narration/redis-explained.zip` to ignored `public/private/redis-explained` verified SHA-256 and schema 1.0.0. Five byte-identical files, six macOS entries ignored. Full FFmpeg decode clean, 16,193,781 samples at 48 kHz (337.3704375 s). 25 blocks, seven sections, 24 pauses. Both subtitle formats match every boundary and NFC line, and script matches. Generated 68 display pages with the pause matcher using Homebrew Python with NumPy.
+
+- Registered RedisExplained and verified the live metadata at http://localhost:3000/RedisExplained. 10,158 frames at 30 fps (338.6 s) including a 1.2 s hold. One continuous shop, backend, Redis and database diagram follows narration blocks and pause boundaries. Within-block movements are illustrative, without word alignment. Covers repeated requests, RAM, miss, hit, compressed TTL, demand-driven refill, write-through cache update, login session, fictional OTP, app-enforced rate limit, persistence and storage tradeoffs. Personal reactions use the existing local pack.
+
+- `npm run check` passed lint, TypeScript, 26 logic, 94 narration, 15 V3, 9 CSR, Redis checks for 68 caption pages, layout and 83 packet movements, and assets. `npm run build` passed. Confirmed Git ignores narration, ZIP and presenter. Studio review sampled all seven sections, transitions, long captions, price mismatch, login, OTP expiry, sixth attempt, storage and last frame 10157. Corrected the packet order during comparison, price loading and packet clearance. Left Studio at frame zero.
+- Review with sound before export. Pause matching is approximate and a few captions span three lines. Full listening review and MP4 rendering remain pending. After approval, in Studio choose RedisExplained → Render → H.264 MP4, AAC enabled, 1080×1920 at 30 fps, scale 1×, all frames 0–10157, CRF 18, concurrency 2 (1 if memory is tight), output `out/redis-explained.mp4`.
+
+## Previous milestone: CSR vs SSR V2 ready for Studio review (2026-12-12)
 
 - The existing importer accepted `narration/csr-vs-ssr-v2.zip` with no warnings and verified the audio SHA-256. Imported all five files into the separate, git-ignored folder `public/private/csr-vs-ssr-v2/`. The original ZIP and extracted take remain available.
 - FFmpeg decoded the entire WAV without errors. It contains 10,128,988 samples at 48 kHz (211.020583 s, rounded to 211021 ms in the package), with 25 blocks and 24 gaps.
